@@ -2,12 +2,9 @@
 
 namespace App\Filament\Resources\Pages\Schemas;
 
+use App\Filament\Forms\ContentEditor;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Builder;
-use Filament\Forms\Components\Builder\Block;
-use Filament\Forms\Components\RichEditor;
-use Filament\Forms\Components\FileUpload;
 use Filament\Schemas\Schema;
 
 class PageForm
@@ -16,24 +13,14 @@ class PageForm
     {
         return $schema
             ->components([
-                TextInput::make('title')
-                    ->required(),
-                TextInput::make('slug')
-                    ->required(),
-                Builder::make('content')
-                    ->blocks([
-                        Block::make('text')
-                            ->schema([
-                                RichEditor::make('body')->required(),
-                            ]),
-                        Block::make('image')
-                            ->schema([
-                                FileUpload::make('url')->image()->required(),
-                                TextInput::make('alt')->required(),
-                            ]),
-                    ])
-                    ->required(),
-                DateTimePicker::make('published_verified_at'),
+                TextInput::make('title')->required()->maxLength(255),
+                TextInput::make('slug')->required()->maxLength(255)
+                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true),
+                ContentEditor::coverField(),
+                ContentEditor::make('content'),
+                ContentEditor::galleryField(),
+                DateTimePicker::make('published_verified_at')->label('Publish at')
+                    ->helperText('Leave blank to keep this content private.'),
             ]);
     }
 }

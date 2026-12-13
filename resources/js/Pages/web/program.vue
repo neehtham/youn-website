@@ -1,113 +1,42 @@
 <script setup lang="ts">
+import ContentBody from "@/Components/content/ContentBody.vue";
+import ContentGallery from "@/Components/content/ContentGallery.vue";
 import MainLayout from "@/Layouts/MainLayout.vue";
-const props = defineProps({
-    event: {
-        type: Object,
-        required: true,
-    },
-});
+import { Head } from "@inertiajs/vue3";
 
-import { computed } from "vue";
-
-const galleryImages = computed(() => {
-    return props.event.media?.filter((m: any) => m.collection === 'gallery') || [];
-});
+defineProps<{
+    content: {
+        title: string;
+        excerpt: string | null;
+        cover_url: string | null;
+        html: string;
+        gallery: { id: string; url: string; alt: string }[];
+        related_news: { title: string; url: string }[];
+    };
+}>();
 </script>
+
 <template>
     <MainLayout>
-        <div
-            class="hidden p-6 max-w-4xl mx-auto xl:grid grid-cols-1 md:grid-cols-2 gap-6"
-        >
-            <div class="col-span-1 md:col-span-2">
-                <h1
-                    class="text-6xl font-extrabold bg-gradient-to-r from-blue to-pink bg-clip-text text-transparent pb-6 w-48 font-berlin"
-                >
-                    {{ props.event.title }}
+        <Head :title="content.title" />
+        <article class="mx-auto w-full max-w-4xl px-6 py-10 md:py-16">
+            <header class="mb-10">
+                <h1 class="bg-gradient-to-r from-blue to-pink bg-clip-text pb-2 font-berlin text-4xl font-extrabold leading-tight text-transparent md:text-6xl">
+                    {{ content.title }}
                 </h1>
-            </div>
-
-            <div class="mt-4">
-                <p class="mt-2 text-gray-700">
-                    {{ props.event.paragraph1 }}
-                </p>
-            </div>
-
-            <div class="flex items-center justify-center">
-                <img
-                    :src="`/storage/${props.event.Photo1}`"
-                    alt="Group Photo"
-                    class="rounded-lg shadow-lg w-full"
-                />
-            </div>
-
-            <div class="flex items-center justify-center">
-                <img
-                    :src="`/storage/${props.event.Photo2}`"
-                    alt="Discussion"
-                    class="rounded-lg shadow-lg w-full"
-                />
-            </div>
-            <div class="mt-8 bg-blue-100 p-6 rounded-lg text-left">
-                <p>
-                    {{ props.event.paragraph2 }}
-                </p>
-            </div>
-            
-            <div class="col-span-1 md:col-span-2 mt-8" v-if="galleryImages.length > 0">
-                <h2 class="text-3xl font-bold mb-4 font-berlin text-blue">Gallery</h2>
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div v-for="image in galleryImages" :key="image.id" class="relative group">
-                        <img :src="`/${image.path}`" class="w-full h-48 object-cover rounded-lg shadow-md hover:scale-105 transition-transform duration-300" />
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div
-            class="p-6 max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 xl:hidden"
-        >
-            <div class="col-span-1 md:col-span-2">
-                <h1
-                    class="text-6xl font-extrabold bg-gradient-to-r from-blue to-pink bg-clip-text text-transparent pb-6 w-48 font-berlin"
-                >
-                    {{ props.event.title }}
-                </h1>
-            </div>
-
-            <div class="flex items-center justify-center">
-                <img
-                    :src="`/storage/${props.event.Photo1}`"
-                    alt="Group Photo"
-                    class="rounded-lg shadow-lg w-full"
-                />
-            </div>
-
-            <div class="mt-4">
-                <p class="mt-2 text-gray-700">
-                    {{ props.event.paragraph1 }}
-                </p>
-            </div>
-
-            <div class="flex items-center justify-center">
-                <img
-                    :src="`/storage/${props.event.Photo2}`"
-                    alt="Discussion"
-                    class="rounded-lg shadow-lg w-full"
-                />
-            </div>
-            <div class="mt-8 bg-blue-100 rounded-lg text-left">
-                <p>
-                    {{ props.event.paragraph2 }}
-                </p>
-            </div>
-
-            <div class="col-span-1 md:col-span-2 mt-8" v-if="galleryImages.length > 0">
-                <h2 class="text-3xl font-bold mb-4 font-berlin text-blue">Gallery</h2>
-                <div class="grid grid-cols-2 gap-4">
-                    <div v-for="image in galleryImages" :key="image.id" class="relative group">
-                        <img :src="`/${image.path}`" class="w-full h-32 object-cover rounded-lg shadow-md" />
-                    </div>
-                </div>
-            </div>
-        </div>
+                <p v-if="content.excerpt" class="mt-2 text-xl leading-relaxed text-blue">{{ content.excerpt }}</p>
+                <img v-if="content.cover_url" :src="content.cover_url" alt="" class="mt-8 max-h-[32rem] w-full rounded-xl object-contain" />
+            </header>
+            <ContentBody :html="content.html" />
+            <ContentGallery :images="content.gallery" />
+            <section v-if="content.related_news.length" class="mt-12" aria-labelledby="related-news-heading">
+                <h2 id="related-news-heading" class="mb-4 font-berlin text-3xl font-bold text-blue">Related news</h2>
+                <ul class="flex flex-col gap-2">
+                    <li v-for="item in content.related_news" :key="item.url">
+                        <a :href="item.url" class="font-semibold text-dark_pink underline underline-offset-4">{{ item.title }}</a>
+                    </li>
+                </ul>
+            </section>
+        </article>
     </MainLayout>
 </template>

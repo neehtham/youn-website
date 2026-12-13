@@ -15,6 +15,7 @@ export default {
         extend: {
             fontFamily: {
                 sans: ["Figtree", ...defaultTheme.fontFamily.sans],
+                berlin: ["Berlin Sans FB Demi", ...defaultTheme.fontFamily.sans],
                 hadings: [
                     "Berlin Sans FB Demi",
                     ...defaultTheme.fontFamily.sans,

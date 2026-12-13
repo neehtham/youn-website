@@ -14,8 +14,8 @@ export default {
             // Mapping known slugs to their existing logos
             const logos: Record<string, string> = {
                 string: "/images/program_logos/string.png",
-                ykotr: "/images/program_logos/ykotr.png",
-                syg: "/images/program_logos/syg.png",
+                'king-of-the-ring': "/images/program_logos/ykotr.png",
+                'set-your-goal': "/images/program_logos/syg.png",
             };
             return logos[slug] || "/images/events/placeholder.png";
         },
@@ -30,15 +30,15 @@ export default {
             class="flex flex-col xl:flex-row items-center"
         >
             <div class="flex flex-col gap-5 text-left xl:flex-row">
-                <a :href="'/Programes/' + event.slug">
+                <a :href="event.url">
                     <img
                         class="w-full xl:w-64 hover:opacity-85 transform transition-transform duration-400 hover:scale-105"
-                        :src="getPhoto(event.slug)"
-                        alt="Logo"
+                        :src="event.cover_url ?? getPhoto(event.slug)"
+                        alt=""
                     />
                 </a>
                 <div class="flex flex-col gap-2 items-center pt-5">
-                    <a :href="'/Programes/' + event.slug" class="w-full">
+                    <a :href="event.url" class="w-full">
                         <p
                             class="text-3xl text-blue font-extrabold hover:underline"
                         >

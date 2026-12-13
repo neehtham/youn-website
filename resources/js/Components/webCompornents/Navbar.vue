@@ -14,6 +14,11 @@ const navItems = [
         icon: "pi pi-clipboard",
     },
     {
+        lable: "News",
+        route: "/News",
+        icon: "pi pi-megaphone",
+    },
+    {
         lable: "About us",
         route: "/About",
         icon: "pi pi-info-circle",

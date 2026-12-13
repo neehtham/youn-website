@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
-use App\Models\Carrosel;
+use App\Filament\Forms\ContentBlockRenderer;
+use App\Models\ContentDocument;
+use App\Models\Event;
+use App\Models\User;
+use Athphane\FilamentEditorjs\FilamentEditorjs;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -23,11 +27,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Relation::morphMap([
-            'events' => \App\Models\Event::class,
-            'media' => \App\Models\Media::class,
-            'users' => \App\Models\User::class,
-            'carrosel' => Carrosel::class,
+            'events' => Event::class,
+            'users' => User::class,
         ]);
+        foreach (ContentDocument::BLOCK_TYPES as $type) {
+            FilamentEditorjs::addRenderer(new ContentBlockRenderer($type));
+        }
+
         Vite::prefetch(concurrency: 3);
     }
 }

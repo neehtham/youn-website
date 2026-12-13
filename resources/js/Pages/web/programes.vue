@@ -1,38 +1,30 @@
 <script setup lang="ts">
 import MainLayout from "@/Layouts/MainLayout.vue";
-import { Swiper, SwiperSlide } from "swiper/vue";
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
-import Carrosell from "@/Components/webCompornents/programsCarrosell.vue";
+import { Head } from "@inertiajs/vue3";
 
-const props = defineProps({
-    events: {
-        type: Object,
-        required: true,
-    },
-});
+defineProps<{
+    title: string;
+    items: { title: string; excerpt: string | null; cover_url: string | null; url: string }[];
+}>();
 </script>
 
 <template>
     <MainLayout>
-        <div class="flex-col items-center mt-3 md:max-w-md">
-            <div
-                v-for="program in props.events"
-                :key="program.title"
-                class="relative m-3"
-            >
-                <a :href="'/Programes/' + program.slug">
-                    <img
-                        class="min-w-48 rounded-lg hover:opacity-85 transform transition-transform duration-400 hover:scale-105"
-                        :src="`/storage/${program.coverPhoto}`"
-                        :alt="program.title + ' logo'"
-                    />
-                </a>
-            </div>
-        </div>
-        <!-- <div class="flex-col items-center mt-3 xl:hidden">
-            <Carrosell :events="props.events"></Carrosell>
-        </div> -->
+        <Head :title="title" />
+        <section class="mx-auto w-full max-w-5xl px-6 py-10 md:py-16">
+            <h1 class="mb-8 font-berlin text-4xl font-bold text-blue md:text-5xl">{{ title }}</h1>
+            <ul v-if="items.length" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <li v-for="item in items" :key="item.url">
+                    <a :href="item.url" class="group block h-full overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-blue/15 hover:ring-pink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue">
+                        <img v-if="item.cover_url" :src="item.cover_url" alt="" loading="lazy" class="aspect-video w-full object-cover" />
+                        <div class="p-5">
+                            <h2 class="font-berlin text-2xl font-bold text-blue group-hover:underline">{{ item.title }}</h2>
+                            <p v-if="item.excerpt" class="mt-2 leading-relaxed text-blue">{{ item.excerpt }}</p>
+                        </div>
+                    </a>
+                </li>
+            </ul>
+            <p v-else class="text-blue">Check back soon for updates.</p>
+        </section>
     </MainLayout>
 </template>

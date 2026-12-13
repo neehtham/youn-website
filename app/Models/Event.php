@@ -2,14 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPageContent;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\MediaLibrary\HasMedia;
 
-class Event extends Model
+class Event extends Model implements HasMedia
 {
-    protected $fillable = ['title', 'slug', 'content', 'published_verified_at'];
+    use HasPageContent;
+
+    protected $fillable = ['title', 'slug', 'excerpt', 'content', 'published_verified_at'];
+
     protected $casts = [
         'content' => 'array',
-        'published_verified_at' => 'datetime'
+        'published_verified_at' => 'datetime',
     ];
 
     public function news()
