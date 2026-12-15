@@ -72,6 +72,11 @@ test('an existing master database can upgrade programmes and media in place', fu
             ->and($event->getMedia('gallery'))->toHaveCount(1)
             ->and(DB::table('legacy_event_media')->count())->toBe(1);
 
+        $upgrade = require database_path('migrations/2026_12_13_050220_upgrade_legacy_programme_content.php');
+        $upgrade->up();
+        expect($event->fresh()->getMedia('gallery'))->toHaveCount(1);
+        expect(fn () => $upgrade->down())->toThrow(RuntimeException::class, 'Restore the pre-upgrade database and storage backup');
+
         Storage::disk('public')->assertExists('photos/cover.jpg');
         Storage::disk('local')->assertExists($event->getFirstMedia('cover')->getPathRelativeToRoot());
         expect(Event::create(['title' => 'New draft', 'slug' => 'new-draft', 'content' => ['blocks' => []]])->exists)->toBeTrue();

@@ -7,7 +7,6 @@ use App\Models\Event;
 use App\Models\News;
 use App\Models\Page;
 use App\Models\User;
-use Database\Seeders\EventSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -142,9 +141,9 @@ test('legacy nested lists remain readable and hydrate with the native editor for
         ->assertInertia(fn (Assert $page) => $page->where('content.html', fn (string $html) => preg_match('~<li>\s*Plan\s*<ul>\s*<li>\s*Meet the team~', $html) === 1));
 });
 
-test('the String seed shows every block type without overwriting later edits', function () {
+test('default seeds can run twice without overwriting programmes or creating users', function () {
     Storage::fake('local');
-    $this->seed(EventSeeder::class);
+    $this->seed();
 
     $event = Event::query()->where('slug', 'string')->firstOrFail();
     expect(array_values(array_unique(array_column($event->content['blocks'], 'type'))))
@@ -152,7 +151,9 @@ test('the String seed shows every block type without overwriting later edits', f
         ->and($event->getMedia('gallery'))->toHaveCount(3);
 
     $event->update(['title' => 'Edited String']);
-    $this->seed(EventSeeder::class);
+    $this->seed();
     expect($event->fresh()->title)->toBe('Edited String')
         ->and($event->fresh()->getMedia('gallery'))->toHaveCount(3);
+    $this->assertDatabaseCount('events', 3);
+    $this->assertDatabaseCount('users', 0);
 });

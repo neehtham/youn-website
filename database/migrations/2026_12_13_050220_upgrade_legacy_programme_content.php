@@ -93,6 +93,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Keep the preserved original columns and converted content on rollback.
+        if (Schema::hasColumn('events', 'paragraph1')) {
+            throw new RuntimeException('Restore the pre-upgrade database and storage backup to roll back the legacy programme migration.');
+        }
     }
 };
