@@ -1,11 +1,15 @@
 <?php
 
+use App\Filament\Resources\News\Pages\ListNews;
 use App\Models\Event;
 use App\Models\News;
 use App\Models\Page;
+use App\Models\User;
 use Database\Seeders\NewsShowcaseSeeder;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Livewire\Livewire;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -39,3 +43,17 @@ test('both locales show approved news, the related programme and its gallery', f
         ->has('content.gallery', 3)->where('content.gallery.0.alt', $locale === 'dv' ? 'ސްޓްރިންގްގެ ގްރޫޕް ފޮޓޯ' : 'Group photo at String'));
     $this->get("/{$locale}/News/volunteer-meetup-notes")->assertNotFound();
 })->with(['en', 'dv']);
+
+test('editors can distinguish review items and open published translations from the panel', function () {
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+    Livewire::test(ListNews::class)
+        ->assertCanSeeTableRecords(News::all())
+        ->assertSee('Needs review')->assertSee('Pending changes')->assertSee('Published')
+        ->assertSee('Standalone')->assertSee('String roundtable')
+        ->assertSee('/en/News/inside-the-roundtable', false)
+        ->assertSee('/dv/News/inside-the-roundtable', false)
+        ->assertDontSee('/en/News/volunteer-meetup-notes', false);
+    $this->get('/admin/events')->assertOk()->assertSee('/dv/Programes/string-roundtable', false);
+    $this->get('/admin/pages')->assertOk()->assertSee('/en/Pages/editorjs-showcase', false);
+});

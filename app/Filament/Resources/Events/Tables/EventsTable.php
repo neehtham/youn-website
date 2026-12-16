@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Events\Tables;
 
+use App\Filament\Tables\Publication;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -15,7 +16,8 @@ class EventsTable
                 TextColumn::make('title')
                     ->searchable(),
                 TextColumn::make('slug')
-                    ->searchable(),
+                    ->searchable()->toggleable(isToggledHiddenByDefault: true),
+                Publication::status(),
                 TextColumn::make('published_at')
                     ->dateTime()
                     ->sortable(),
@@ -33,6 +35,7 @@ class EventsTable
             ])
             ->recordActions([
                 EditAction::make(),
+                ...Publication::publicLinks(),
             ]);
     }
 }

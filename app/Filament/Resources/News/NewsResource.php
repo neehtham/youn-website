@@ -18,7 +18,11 @@ class NewsResource extends Resource
 {
     protected static ?string $model = News::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
+
+    protected static ?string $modelLabel = 'news story';
+
+    protected static ?string $pluralModelLabel = 'news';
 
     protected static ?string $recordTitleAttribute = 'title';
 

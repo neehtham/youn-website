@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\News\Tables;
 
+use App\Filament\Tables\Publication;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -16,9 +16,9 @@ class NewsTable
                 TextColumn::make('title')
                     ->searchable(),
                 TextColumn::make('slug')
-                    ->searchable(),
+                    ->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('event.title')->label('Related event')->placeholder('Standalone')->sortable(),
-                IconColumn::make('needs_review')->boolean()->sortable(),
+                Publication::status(),
                 TextColumn::make('published_at')
                     ->dateTime()
                     ->sortable(),
@@ -36,6 +36,7 @@ class NewsTable
             ])
             ->recordActions([
                 EditAction::make(),
+                ...Publication::publicLinks(),
             ]);
     }
 }
