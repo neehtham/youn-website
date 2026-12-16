@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import MainLayout from "@/Layouts/MainLayout.vue";
-import { Head } from "@inertiajs/vue3";
+import { Head, usePage } from "@inertiajs/vue3";
+
+const page = usePage();
 
 defineProps<{
     title: string;
@@ -24,7 +26,7 @@ defineProps<{
                     </a>
                 </li>
             </ul>
-            <p v-else class="text-blue">Check back soon for updates.</p>
+            <p v-else class="text-blue">{{ page.props.publicLocale === "dv" ? "އައު މަޢުލޫމާތު ފަހުން ބައްލަވާ." : "Check back soon for updates." }}</p>
         </section>
     </MainLayout>
 </template>

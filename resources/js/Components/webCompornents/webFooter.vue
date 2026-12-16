@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import { usePage } from "@inertiajs/vue3";
+
+const page = usePage();
+</script>
+
 <template>
     <footer
         class="bg-white border-t flex flex-col gap-10 border-t-gray-300 h-auto py-6"
@@ -7,19 +13,19 @@
         >
             <div class="flex flex-col items-center space-y-2">
                 <p class="text-lg md:text-2xl text-blue text-center">
-                    <strong>Contact us: </strong>
+                    <strong>{{ page.props.publicLocale === "dv" ? "ގުޅުއްވާ" : "Contact us" }} </strong>
                     <a href="mailto:youthunionmv@gmail.com"
                         >youthunionmv@gmail.com</a
                     >
                 </p>
                 <p class="text-lg md:text-2xl text-blue text-center">
-                    +960 9954290
+                    <bdi>+960 9954290</bdi>
                 </p>
             </div>
             <div class="flex flex-col items-center space-y-3 md:space-y-4">
-                <div class="flex space-x-3 md:space-x-4">
+                <div class="flex gap-3 md:gap-4">
                     <strong class="text-blue text-lg md:text-2xl"
-                        >Follow us:
+                        >{{ page.props.publicLocale === "dv" ? "ފޮލޯ ކުރައްވާ" : "Follow us" }}
                     </strong>
                     <a href="https://www.instagram.com/youthunionmv/">
                         <i
@@ -60,7 +66,7 @@
         </div>
         <div class="flex justify-center items-end pb-2">
             <p class="text-xs md:text-sm text-blue pb-3 md:pb-5 text-center">
-                youthunionmv © 2025 All Rights Reserved
+                <bdi>youthunionmv © 2025</bdi> {{ page.props.publicLocale === "dv" ? "ހުރިހާ ޙައްގެއް ރައްކާތެރި" : "All Rights Reserved" }}
             </p>
         </div>
     </footer>

@@ -2,7 +2,13 @@
 import EventHighlight from "@/Components/webCompornents/eventHighlight.vue";
 import MainLayout from "@/Layouts/MainLayout.vue";
 import HighlightCarrosell from "@/Components/webCompornents/highlightCarrosell.vue";
+import { computed } from "vue";
+import { usePage } from "@inertiajs/vue3";
 import mainCarrosell from "@/Components/webCompornents/mainCarrosell.vue";
+
+const page = usePage();
+const dv = computed(() => page.props.publicLocale === "dv");
+const programmes = computed(() => page.props.localizedNavigation ? `/${page.props.publicLocale}/Programes` : "/Programes");
 
 const props = defineProps({
     events: {
@@ -16,15 +22,15 @@ const props = defineProps({
     <MainLayout>
         <div class="hidden grow px-12 max-w-6xl pt-12 xl:block">
             <div class="flex justify-center items-center">
-                <mainCarrosell></mainCarrosell>
+                <mainCarrosell v-if="!dv" />
             </div>
             <div
                 class="flex pt-5 justify-between w-full font-hadings font-bold"
             >
-                <p class="text-3xl text-blue">Our Programes</p>
-                <a href="/Programes">
+                <p class="text-3xl text-blue">{{ dv ? "ޕްރޮގްރާމްތައް" : "Our Programmes" }}</p>
+                <a :href="programmes">
                     <p class="text-2xl text-blue hover:underline">
-                        View more >>
+                        {{ dv ? "އިތުރަށް" : "View more" }}
                     </p>
                 </a>
             </div>
@@ -35,13 +41,13 @@ const props = defineProps({
         <div class="xl:hidden max-w-md">
             <div class="max-w-xl mx-auto w-full justify-center items-center">
                 <div class="flex justify-center">
-                    <mainCarrosell />
+                    <mainCarrosell v-if="!dv" />
                 </div>
                 <div
                     class="flex justify-center pt-2 font-hadings font-bold max-w-s m-2"
                 >
-                    <p class="text-3xl text-blue">Our Programes</p>
-                    <a href="/Programes"> </a>
+                    <p class="text-3xl text-blue">{{ dv ? "ޕްރޮގްރާމްތައް" : "Our Programmes" }}</p>
+                    <a :href="programmes"> </a>
                 </div>
                 <div class="flex xl:hidden justify-center items-center">
                     <HighlightCarrosell :events="props.events" />
