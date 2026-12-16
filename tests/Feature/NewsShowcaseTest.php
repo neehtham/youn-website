@@ -57,3 +57,12 @@ test('editors can distinguish review items and open published translations from 
     $this->get('/admin/events')->assertOk()->assertSee('/dv/Programes/string-roundtable', false);
     $this->get('/admin/pages')->assertOk()->assertSee('/en/Pages/editorjs-showcase', false);
 });
+
+test('the dashboard links editors to recent stories and their live versions', function () {
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+    $story = News::where('slug', 'inside-the-roundtable')->firstOrFail();
+    $this->get('/admin')->assertOk()
+        ->assertSee('Recently edited news')->assertSee('Needs review')->assertSee('Pending changes')
+        ->assertSee("/admin/news/{$story->id}/edit", false)
+        ->assertSee('/dv/News/inside-the-roundtable', false);
+});
