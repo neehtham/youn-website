@@ -9,7 +9,7 @@ defineProps<{ html: string }>();
 
 <style scoped>
 .content-body {
-    @apply break-words text-lg leading-relaxed text-blue;
+    @apply break-words text-lg leading-[1.85] text-blue;
 }
 
 .content-body > :deep(* + *) {
@@ -38,7 +38,7 @@ defineProps<{ html: string }>();
 }
 
 .content-body :deep(blockquote) {
-    @apply rounded-lg border-l-4 border-pink bg-lightBlue/20 p-6;
+    @apply rounded-lg border-s-4 border-pink bg-lightBlue/20 p-6;
 }
 
 .content-body :deep(cite) {
@@ -46,11 +46,11 @@ defineProps<{ html: string }>();
 }
 
 .content-body :deep(ul) {
-    @apply list-disc pl-6;
+    @apply list-disc ps-6;
 }
 
 .content-body :deep(ol) {
-    @apply list-decimal pl-6;
+    @apply list-decimal ps-6;
 }
 
 .content-body :deep(li + li) {
