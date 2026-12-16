@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\User;
 use Athphane\FilamentEditorjs\FilamentEditorjs;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         foreach (ContentDocument::BLOCK_TYPES as $type) {
             FilamentEditorjs::addRenderer(new ContentBlockRenderer($type));
         }
+
+        Gate::define('publish-content', fn (User $user): bool => $user->isSuperAdmin());
 
         Vite::prefetch(concurrency: 3);
     }
