@@ -2,9 +2,8 @@
 
 namespace App\Filament\Resources\News\Tables;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -18,10 +17,9 @@ class NewsTable
                     ->searchable(),
                 TextColumn::make('slug')
                     ->searchable(),
-                TextColumn::make('event_id')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('published_verified_at')
+                TextColumn::make('event.title')->label('Related event')->placeholder('Standalone')->sortable(),
+                IconColumn::make('needs_review')->boolean()->sortable(),
+                TextColumn::make('published_at')
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('created_at')
@@ -38,11 +36,6 @@ class NewsTable
             ])
             ->recordActions([
                 EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
             ]);
     }
 }
