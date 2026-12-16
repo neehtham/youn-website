@@ -29,7 +29,7 @@ export default {
             :key="event.slug"
             class="flex flex-col xl:flex-row items-center"
         >
-            <div class="flex flex-col gap-5 text-left xl:flex-row">
+            <div class="flex flex-col gap-5 text-start xl:flex-row">
                 <a :href="event.url">
                     <img
                         class="w-full xl:w-64 hover:opacity-85 transform transition-transform duration-400 hover:scale-105"

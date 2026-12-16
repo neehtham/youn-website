@@ -47,7 +47,7 @@ export default {
 };
 </script>
 <template>
-    <div class="max-w-md xl:max-w-lg px-8">
+    <div class="w-full min-w-0 max-w-md px-6 xl:max-w-lg">
         <swiper
             :modules="modules"
             :slides-per-view="1"
@@ -58,7 +58,7 @@ export default {
             @slideChange="onSlideChange"
         >
             <swiper-slide v-for="event in events" :key="event.slug">
-                <div class="flex flex-col gap-5 text-left xl:flex-row">
+                <div class="flex flex-col gap-5 text-start xl:flex-row">
                     <a :href="event.url">
                         <img
                             class="w-full rounded-lg xl:w-64"
