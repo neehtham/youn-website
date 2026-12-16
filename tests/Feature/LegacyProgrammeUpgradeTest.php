@@ -54,11 +54,16 @@ test('an existing master database can upgrade programmes and media in place', fu
         }
 
         foreach ([
+            '0001_01_01_000000_create_users_table.php',
             '2026_04_05_093654_create_events_table.php',
+            '2026_04_05_093654_create_pages_table.php',
+            '2026_12_08_153758_add_content_admin_to_users_table.php',
             '2026_04_05_093654_create_news_table.php',
             '2026_12_08_153802_add_excerpt_to_events_table.php',
             '2026_12_08_153803_create_media_table.php',
             '2026_12_13_050220_upgrade_legacy_programme_content.php',
+            '2026_12_16_000001_add_content_foundation.php',
+            '2026_12_16_185243_allow_standalone_news_and_preserve_event_history.php',
         ] as $filename) {
             (require database_path('migrations/'.$filename))->up();
         }
