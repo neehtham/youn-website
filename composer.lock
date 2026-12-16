@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "46d885a52e9b172a25782807feeef16c",
+    "content-hash": "bc750b5e6eae4a9fe735770c40971968",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -2529,6 +2529,103 @@
                 "source": "https://github.com/inertiajs/inertia-laravel/tree/v3.3.1"
             },
             "time": "2026-08-04T21:58:51+00:00"
+        },
+        {
+            "name": "javaabu/translatable",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Javaabu/translatable.git",
+                "reference": "ca34edf26f827268bc933b6475cecd541fe7e9ab"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Javaabu/translatable/zipball/ca34edf26f827268bc933b6475cecd541fe7e9ab",
+                "reference": "ca34edf26f827268bc933b6475cecd541fe7e9ab",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/database": "^12.0 || ^13.0",
+                "illuminate/support": "^12.0 || ^13.0",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "inertiajs/inertia-laravel": "^2.0 || ^3.0",
+                "javaabu/boost-javaabu-guidelines": "^1.4",
+                "javaabu/forms": "^2.0@alpha",
+                "javaabu/helpers": "^1.74",
+                "javaabu/manifest": "^1.0@alpha",
+                "laravel/pint": "^1.25",
+                "orchestra/testbench": "^10.0 || ^11.0",
+                "phpunit/phpunit": "^11.5.3 || ^12.5.8",
+                "symfony/css-selector": "^7.2 || ^8.0",
+                "symfony/dom-crawler": "^7.2 || ^8.0"
+            },
+            "suggest": {
+                "inertiajs/inertia-laravel": "Shares the languages with Inertia pages when translatable.views is inertia (^2.0)",
+                "javaabu/forms": "Required for the Blade components (^2.0)",
+                "javaabu/helpers": "Use Javaabu\\Translatable\\Models\\AdminLanguage as the language model to get helpers' AdminModel (^1.74)",
+                "javaabu/manifest": "Ships the Inertia React components to your app (^1.0)"
+            },
+            "default-branch": true,
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Javaabu\\Translatable\\TranslatableServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-next-gen": "3.x-dev"
+                }
+            },
+            "autoload": {
+                "files": [
+                    "src/helpers.php"
+                ],
+                "psr-4": {
+                    "Javaabu\\Translatable\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Xylam",
+                    "email": "jailam@javaabu.com",
+                    "role": "Developer"
+                },
+                {
+                    "name": "FlameXode",
+                    "email": "hi@flamexo.de",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Athphane",
+                    "email": "athphane@gmail.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Multi-lingual Eloquent models for Laravel, stored as rows per locale or as JSON, with Blade and Inertia React components",
+            "homepage": "https://github.com/Javaabu/translatable",
+            "keywords": [
+                "dhivehi",
+                "i18n",
+                "javaabu",
+                "laravel",
+                "multilingual",
+                "rtl",
+                "translatable",
+                "translations"
+            ],
+            "support": {
+                "issues": "https://github.com/Javaabu/translatable/issues",
+                "source": "https://github.com/Javaabu/translatable/tree/main"
+            },
+            "time": "2026-12-02T11:16:55+00:00",
+            "published-time": "2026-12-02T11:17:02+00:00"
         },
         {
             "name": "kirschbaum-development/eloquent-power-joins",
@@ -13476,7 +13573,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "javaabu/translatable": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
