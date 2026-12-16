@@ -26,11 +26,16 @@ test('the news showcase preserves edits and media on repeat runs', function () {
 });
 
 test('both locales show approved news, the related programme and its gallery', function (string $locale) {
+    $this->get("/{$locale}")->assertInertia(fn (Assert $page) => $page
+        ->has('news', 3)->where('news.0.url', "/{$locale}/News/inside-the-roundtable")
+        ->where('news.1.title', $locale === 'dv' ? 'ފުރަތަމަ ފަހަރަށް ވޮލަންޓިއަރުކުރާ މީހުންނަށް' : 'A guide for first-time volunteers'));
     $this->get("/{$locale}/News")->assertInertia(fn (Assert $page) => $page
         ->has('items', 3)->where('items.0.slug', 'inside-the-roundtable'));
     $this->get("/{$locale}/Programes/string-roundtable")->assertInertia(fn (Assert $page) => $page
         ->has('content.related_news', 1)->where('content.related_news.0.url', "/{$locale}/News/inside-the-roundtable"));
     $this->get("/{$locale}/News/inside-the-roundtable")->assertInertia(fn (Assert $page) => $page
+        ->where('content.related_event.url', "/{$locale}/Programes/string-roundtable")
+        ->has('content.published_at')
         ->has('content.gallery', 3)->where('content.gallery.0.alt', $locale === 'dv' ? 'ސްޓްރިންގްގެ ގްރޫޕް ފޮޓޯ' : 'Group photo at String'));
     $this->get("/{$locale}/News/volunteer-meetup-notes")->assertNotFound();
 })->with(['en', 'dv']);

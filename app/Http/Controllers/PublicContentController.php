@@ -17,6 +17,7 @@ class PublicContentController extends Controller
     {
         return Inertia::render('web/Welcome', [
             'appName' => 'Youth Union',
+            'news' => $this->cards(News::published(app()->getLocale())->latest('published_at')->limit(3)->get(), 'news.show'),
             'events' => $this->cards(Event::published(app()->getLocale())->latest('published_at')->limit(3)->get(), 'event.show'),
             'alternateUrl' => $this->alternateListing('home'),
         ]);
@@ -34,6 +35,7 @@ class PublicContentController extends Controller
     public function newsroom(): Response
     {
         return Inertia::render('web/programes', [
+            'isNews' => true,
             'title' => app()->isLocale('dv') ? 'ޚަބަރު' : 'News',
             'alternateUrl' => $this->alternateListing('news.index'),
             'items' => $this->cards(News::published(app()->getLocale())->latest('published_at')->get(), 'news.show'),
@@ -108,11 +110,20 @@ class PublicContentController extends Controller
             : route('localized.'.str_replace('localized.', '', $route),
                 ['locale' => $otherLocale, ...Arr::only(request()->route()->parameters(), ['slug'])], absolute: false);
 
+        $event = $record instanceof News && ! empty($snapshot['event_id'])
+            ? Event::published($locale)->find($snapshot['event_id'])
+            : null;
+
         return Inertia::render('web/program', [
             'alternateUrl' => $alternate,
             'preview' => $preview,
             'content' => [
                 'title' => $copy['title'],
+                'published_at' => $record instanceof News && ! $preview ? $record->published_at?->toIso8601String() : null,
+                'related_event' => $event ? [
+                    'title' => $event->published_snapshot['locales'][$locale]['title'],
+                    'url' => $this->contentUrl('event.show', $event->slug),
+                ] : null,
                 'excerpt' => $copy['excerpt'],
                 'cover_url' => $this->mediaUrl($snapshot['cover']),
                 'html' => ContentDocument::render($record, $copy['content']),
@@ -129,16 +140,22 @@ class PublicContentController extends Controller
     private function cards(Collection $records, string $route): array
     {
         $locale = app()->getLocale();
-        $localized = request()->route('locale') !== null;
 
         return $records->map(fn (Event|News $record): array => [
             'slug' => $record->slug,
+            'published_at' => $record->published_at?->toIso8601String(),
             'title' => $record->published_snapshot['locales'][$locale]['title'],
             'excerpt' => $record->published_snapshot['locales'][$locale]['excerpt'],
             'cover_url' => $this->mediaUrl($record->published_snapshot['cover']),
-            'url' => route($localized ? 'localized.'.$route : $route,
-                $localized ? ['locale' => $locale, 'slug' => $record->slug] : ['slug' => $record->slug], absolute: false),
+            'url' => $this->contentUrl($route, $record->slug),
         ])->all();
+    }
+
+    private function contentUrl(string $route, string $slug): string
+    {
+        return request()->route('locale') !== null
+            ? route('localized.'.$route, ['locale' => app()->getLocale(), 'slug' => $slug], absolute: false)
+            : route($route, ['slug' => $slug], absolute: false);
     }
 
     private function alternateListing(string $route): string
