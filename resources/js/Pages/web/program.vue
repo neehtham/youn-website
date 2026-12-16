@@ -16,6 +16,8 @@ defineProps<{
         cover_url: string | null;
         html: string;
         gallery: { id: string; url: string; alt: string }[];
+        published_at: string | null;
+        related_event: { title: string; url: string } | null;
         related_news: { title: string; url: string }[];
     };
 }>();
@@ -27,6 +29,14 @@ defineProps<{
         <article class="mx-auto w-full max-w-4xl px-6 py-12 sm:px-10 md:py-16 lg:px-14">
             <p v-if="preview" class="mb-4 rounded-lg bg-yellow-100 p-3 text-blue">{{ dv ? "ޑްރާފްޓް ޕްރިވިއު" : "Draft preview" }}</p>
             <header class="mb-10">
+                <div v-if="content.published_at || content.related_event" class="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold text-blue">
+                    <time v-if="content.published_at" :datetime="content.published_at" dir="ltr">
+                        {{ content.published_at.slice(0, 10) }}
+                    </time>
+                    <a v-if="content.related_event" :href="content.related_event.url" class="text-dark_pink underline underline-offset-4">
+                        {{ dv ? "ގުޅުންހުރި ޕްރޮގްރާމް" : "Programme" }} · {{ content.related_event.title }}
+                    </a>
+                </div>
                 <h1 class="bg-gradient-to-r from-blue to-pink bg-clip-text pb-2 font-berlin text-4xl font-extrabold leading-tight text-transparent md:text-6xl">
                     {{ content.title }}
                 </h1>
