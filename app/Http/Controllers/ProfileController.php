@@ -51,6 +51,8 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        abort_if($user->role !== null, 403);
+
         Auth::logout();
 
         $user->delete();
