@@ -2,12 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AdministratorAccounts;
 use App\Models\User;
 use Illuminate\Console\Command;
 
 class ContentAdmin extends Command
 {
-    protected $signature = 'content:admin {email : Email address of an existing user} {--revoke : Revoke content editor access}';
+    protected $signature = 'content:admin {email : Email address of an existing user} {--super-admin : Grant Super Admin access} {--revoke : Revoke content editor access}';
 
     protected $description = 'Grant or revoke access to the YOUN content portal';
 
@@ -20,7 +21,9 @@ class ContentAdmin extends Command
             return self::FAILURE;
         }
 
-        $user->forceFill(['is_content_admin' => ! $this->option('revoke')])->save();
+        app(AdministratorAccounts::class)->save($user, [
+            'role' => $this->option('revoke') ? null : ($this->option('super-admin') ? 'super_admin' : 'admin'),
+        ]);
         $this->info($this->option('revoke') ? 'Content access revoked.' : 'Content access granted. Sign in at /admin.');
 
         return self::SUCCESS;
