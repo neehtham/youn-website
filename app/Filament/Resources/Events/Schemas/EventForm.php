@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Events\Schemas;
 
 use App\Filament\Forms\ContentEditor;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -16,13 +15,15 @@ class EventForm
             ->components([
                 TextInput::make('title')->required()->maxLength(255),
                 TextInput::make('slug')->required()->maxLength(255)
-                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true),
+                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true)
+                    ->disabled(fn ($record): bool => $record?->published_snapshot !== null),
                 Textarea::make('excerpt')->label('Summary')->maxLength(500)->rows(3)->columnSpanFull(),
                 ContentEditor::coverField(),
-                ContentEditor::make('content'),
+                ContentEditor::make('content')->label('English body'),
+                TextInput::make('title_dv')->label('Dhivehi title')->maxLength(255)->extraInputAttributes(['dir' => 'rtl']),
+                Textarea::make('excerpt_dv')->label('Dhivehi summary')->maxLength(500)->extraInputAttributes(['dir' => 'rtl'])->columnSpanFull(),
+                ContentEditor::make('content_dv')->label('Dhivehi body')->extraAttributes(['dir' => 'rtl']),
                 ContentEditor::galleryField(),
-                DateTimePicker::make('published_verified_at')->label('Publish at')
-                    ->helperText('Leave blank to keep this content private.'),
             ]);
     }
 }
