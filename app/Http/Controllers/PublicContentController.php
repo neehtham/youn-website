@@ -6,58 +6,61 @@ use App\Models\ContentDocument;
 use App\Models\Event;
 use App\Models\News;
 use App\Models\Page;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PublicContentController extends Controller
 {
     public function home(): Response
     {
-        $events = Event::published()->with('media')->latest('published_verified_at')->limit(3)->get();
-
         return Inertia::render('web/Welcome', [
             'appName' => 'Youth Union',
-            'events' => $this->cards($events, 'event.show'),
+            'events' => $this->cards(Event::published(app()->getLocale())->latest('published_at')->limit(3)->get(), 'event.show'),
+            'alternateUrl' => $this->alternateListing('home'),
         ]);
     }
 
     public function events(): Response
     {
         return Inertia::render('web/programes', [
-            'title' => 'Programmes',
-            'items' => $this->cards(Event::published()->with('media')->latest('published_verified_at')->get(), 'event.show'),
+            'title' => app()->isLocale('dv') ? 'ޕްރޮގްރާމްތައް' : 'Programmes',
+            'alternateUrl' => $this->alternateListing('event.index'),
+            'items' => $this->cards(Event::published(app()->getLocale())->latest('published_at')->get(), 'event.show'),
         ]);
     }
 
     public function newsroom(): Response
     {
         return Inertia::render('web/programes', [
-            'title' => 'News',
-            'items' => $this->cards(News::published()->with('media')->latest('published_verified_at')->get(), 'news.show'),
+            'title' => app()->isLocale('dv') ? 'ޚަބަރު' : 'News',
+            'alternateUrl' => $this->alternateListing('news.index'),
+            'items' => $this->cards(News::published(app()->getLocale())->latest('published_at')->get(), 'news.show'),
         ]);
     }
 
-    public function event(string $slug): Response
+    public function event(): Response
     {
-        $event = Event::published()->with(['media', 'news' => fn ($query) => $query->published()->latest('published_verified_at')])
-            ->where('slug', $slug)->firstOrFail();
+        $event = Event::published(app()->getLocale())->with('media')->where('slug', request()->route('slug'))->firstOrFail();
+        $news = News::published(app()->getLocale())->where('published_snapshot->event_id', $event->id)
+            ->latest('published_at')->get();
 
-        return $this->show($event, $event->news->map(fn (News $news): array => [
-            'title' => $news->title,
-            'url' => route('news.show', $news->slug, absolute: false),
-        ])->all());
+        return $this->show($event, $event->published_snapshot, $this->cards($news, 'news.show'));
     }
 
-    public function news(string $slug): Response
+    public function news(): Response
     {
-        return $this->show(News::published()->with('media')->where('slug', $slug)->firstOrFail());
+        $news = News::published(app()->getLocale())->with('media')->where('slug', request()->route('slug'))->firstOrFail();
+
+        return $this->show($news, $news->published_snapshot);
     }
 
-    public function page(string $slug): Response
+    public function page(): Response
     {
-        return $this->show(Page::published()->with('media')->where('slug', $slug)->firstOrFail());
+        $page = Page::published(app()->getLocale())->with('media')->where('slug', request()->route('slug'))->firstOrFail();
+
+        return $this->show($page, $page->published_snapshot);
     }
 
     public function about(): Response
@@ -70,26 +73,54 @@ class PublicContentController extends Controller
         return $this->pageWithFallback('donate', 'web/Donate');
     }
 
-    private function pageWithFallback(string $slug, string $component): Response
+    public function preview(string $type, int $id): Response
     {
-        $page = Page::published()->with('media')->where('slug', $slug)->first();
+        abort_unless(request()->user()?->canEditContent(), 403);
 
-        return $page ? $this->show($page) : Inertia::render($component);
+        $model = match ($type) {
+            'events' => Event::class, 'news' => News::class, 'pages' => Page::class, default => abort(404),
+        };
+        $record = $model::with('media')->findOrFail($id);
+
+        return $this->show($record, $record->draftSnapshot(), preview: true);
     }
 
-    private function show(Event|News|Page $record, array $relatedNews = []): Response
+    private function pageWithFallback(string $slug, string $component): Response
     {
+        $page = Page::published(app()->getLocale())->with('media')->where('slug', $slug)->first();
+        if ($page) {
+            return $this->show($page, $page->published_snapshot);
+        }
+
+        abort_unless(app()->isLocale('en'), 404);
+
+        return Inertia::render($component);
+    }
+
+    private function show(Event|News|Page $record, array $snapshot, array $relatedNews = [], bool $preview = false): Response
+    {
+        $locale = app()->getLocale();
+        $copy = $snapshot['locales'][$locale];
+        $otherLocale = $locale === 'en' ? 'dv' : 'en';
+        $route = request()->route()->getName();
+        $alternate = $preview || blank(data_get($snapshot, "locales.{$otherLocale}.title"))
+            ? null
+            : route('localized.'.str_replace('localized.', '', $route),
+                ['locale' => $otherLocale, ...Arr::only(request()->route()->parameters(), ['slug'])], absolute: false);
+
         return Inertia::render('web/program', [
+            'alternateUrl' => $alternate,
+            'preview' => $preview,
             'content' => [
-                'title' => $record->title,
-                'excerpt' => $record->excerpt ?? null,
-                'cover_url' => $this->coverUrl($record),
-                'html' => ContentDocument::render($record),
-                'gallery' => $record->getMedia('gallery')->map(fn (Media $media): array => [
-                    'id' => $media->uuid,
-                    'url' => route('content.media', $media->uuid, absolute: false),
-                    'alt' => str_replace(['-', '_'], ' ', $media->name),
-                ])->values()->all(),
+                'title' => $copy['title'],
+                'excerpt' => $copy['excerpt'],
+                'cover_url' => $this->mediaUrl($snapshot['cover']),
+                'html' => ContentDocument::render($record, $copy['content']),
+                'gallery' => array_map(fn (array $image): array => [
+                    'id' => $image['id'],
+                    'url' => $this->mediaUrl($image['id']),
+                    'alt' => $image['alt'][$locale] ?? '',
+                ], $snapshot['gallery']),
                 'related_news' => $relatedNews,
             ],
         ]);
@@ -97,19 +128,26 @@ class PublicContentController extends Controller
 
     private function cards(Collection $records, string $route): array
     {
+        $locale = app()->getLocale();
+        $localized = request()->route('locale') !== null;
+
         return $records->map(fn (Event|News $record): array => [
             'slug' => $record->slug,
-            'title' => $record->title,
-            'excerpt' => $record->excerpt ?? null,
-            'cover_url' => $this->coverUrl($record),
-            'url' => route($route, $record->slug, absolute: false),
+            'title' => $record->published_snapshot['locales'][$locale]['title'],
+            'excerpt' => $record->published_snapshot['locales'][$locale]['excerpt'],
+            'cover_url' => $this->mediaUrl($record->published_snapshot['cover']),
+            'url' => route($localized ? 'localized.'.$route : $route,
+                $localized ? ['locale' => $locale, 'slug' => $record->slug] : ['slug' => $record->slug], absolute: false),
         ])->all();
     }
 
-    private function coverUrl(Event|News|Page $record): ?string
+    private function alternateListing(string $route): string
     {
-        $cover = $record->getFirstMedia('cover');
+        return route('localized.'.$route, ['locale' => app()->isLocale('dv') ? 'en' : 'dv'], absolute: false);
+    }
 
-        return $cover ? route('content.media', $cover->uuid, absolute: false) : null;
+    private function mediaUrl(?string $uuid): ?string
+    {
+        return $uuid ? route('content.media', $uuid, absolute: false) : null;
     }
 }

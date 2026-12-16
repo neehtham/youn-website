@@ -38,6 +38,8 @@ class HandleInertiaRequests extends Middleware
                 'success' => session('success'),
                 'error' => session('error'),
             ],
+            'publicLocale' => fn () => app()->getLocale(),
+            'localizedNavigation' => fn () => $request->route('locale') !== null,
             'showLoading' => (bool) session()->get('showLoading', false),
         ];
     }

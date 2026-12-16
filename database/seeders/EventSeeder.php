@@ -49,8 +49,12 @@ class EventSeeder extends Seeder
                     'published_verified_at' => now(),
                 ]);
 
-                if ($record->wasRecentlyCreated && $record->slug === 'string') {
-                    $this->seedStringExample($record);
+                if ($record->wasRecentlyCreated) {
+                    if ($record->slug === 'string') {
+                        $this->seedStringExample($record);
+                    }
+
+                    $record->forceFill(['published_at' => $record->published_verified_at, 'published_snapshot' => $record->draftSnapshot(['en'])])->saveQuietly();
                 }
             });
         }
