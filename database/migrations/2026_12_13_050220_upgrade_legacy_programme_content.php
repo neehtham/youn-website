@@ -1,11 +1,14 @@
 <?php
 
 use App\Models\Event;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 return new class extends Migration
@@ -31,7 +34,23 @@ return new class extends Migration
             });
         }
 
-        Event::query()->whereNull('content')->eachById(function (Event $event): void {
+        $legacyEvent = new class extends Model implements HasMedia
+        {
+            use InteractsWithMedia;
+
+            protected $table = 'events';
+
+            protected $fillable = ['content', 'published_verified_at'];
+
+            protected $casts = ['content' => 'array'];
+
+            public function getMorphClass(): string
+            {
+                return 'events';
+            }
+        };
+
+        $legacyEvent->newQuery()->whereNull('content')->eachById(function (Model&HasMedia $event): void {
             $legacy = Schema::hasTable('legacy_event_media')
                 ? DB::table('legacy_event_media')->whereIn('mediable_type', ['events', Event::class])
                     ->where('mediable_id', $event->id)->orderBy('id')->get()->groupBy('collection')
@@ -67,7 +86,7 @@ return new class extends Migration
         });
     }
 
-    private function copyImage(Event $event, string $path, string $collection, string $name): ?Media
+    private function copyImage(Model&HasMedia $event, string $path, string $collection, string $name): ?Media
     {
         $copied = $event->media()->where('collection_name', $collection)
             ->where('custom_properties->legacy_path', $path)->first();
@@ -88,7 +107,7 @@ return new class extends Migration
 
         return $event->addMedia($source)->preservingOriginal()
             ->usingName($name ?: pathinfo($path, PATHINFO_FILENAME))
-            ->withCustomProperties(['legacy_path' => $path])->toMediaCollection($collection);
+            ->withCustomProperties(['legacy_path' => $path])->toMediaCollection($collection, 'local');
     }
 
     public function down(): void
