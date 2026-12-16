@@ -8,7 +8,7 @@
     <div
         wire:ignore
         id="editorjs-{{ str_replace('.', '-', $statePath) }}"
-        class="editorjs-wrapper"
+        {{ $getExtraAttributeBag()->class(['editorjs-wrapper']) }}
         x-data="editorjs({
             state: $wire.{{ $binding }},
             statePath: @js($statePath),

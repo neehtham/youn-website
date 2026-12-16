@@ -84,9 +84,9 @@ class ContentDocument
         return $editable;
     }
 
-    public static function render(HasMedia $record): string
+    public static function render(HasMedia $record, ?array $content = null): string
     {
-        $document = self::editorState($record->content, $record);
+        $document = self::editorState($content ?? $record->content, $record);
         $html = FilamentEditorjs::renderContent($document, ['wrapper_template' => 'content.blocks']);
         $config = (new HtmlSanitizerConfig)
             ->allowRelativeLinks()->allowRelativeMedias()

@@ -6,6 +6,7 @@ use App\Models\ContentDocument;
 use Athphane\FilamentEditorjs\Forms\Components\EditorjsTextField;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Support\Components\Attributes\Exposed;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -30,7 +31,7 @@ class ContentEditor extends EditorjsTextField
 
     public static function coverField(): SpatieMediaLibraryFileUpload
     {
-        return static::mediaField('cover', 'Cover image');
+        return static::mediaField('cover', 'Cover image')->maxFiles(1);
     }
 
     public static function galleryField(): SpatieMediaLibraryFileUpload
@@ -75,7 +76,8 @@ class ContentEditor extends EditorjsTextField
 
     private static function mediaField(string $collection, string $label): SpatieMediaLibraryFileUpload
     {
-        return SpatieMediaLibraryFileUpload::make($collection)->label($label)
+        return RevisionMediaUpload::make($collection)->label($label)
+            ->filterMediaUsing(fn (Collection $media) => $media->reject(fn ($item) => $item->getCustomProperty('draft_removed')))
             ->collection($collection)->disk('local')->visibility('private')
             ->image()->acceptedFileTypes(config('filament-editorjs.image_mime_types'))->maxSize(5120);
     }
