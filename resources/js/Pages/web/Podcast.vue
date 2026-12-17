@@ -20,6 +20,9 @@ const props = defineProps<{
         title: string | null;
         description: string | null;
         published_at: string | null;
+        released_at: string | null;
+        is_sample: boolean;
+        original_fields?: string[];
         cover_url: string | null;
         alt_text: string | null;
         url: string;
@@ -59,17 +62,21 @@ const platforms = computed(() => [
                 {{ dv ? "މިހާތަނަށް އެޕިސޯޑެއް ޝާއިޢުކޮށްފައެއް ނުވޭ." : "No episodes have been published yet." }}
             </p>
             <article v-for="episode in episodes" :key="episode.url" class="grid gap-6 py-8" :class="{ 'border-t border-blue/15 md:grid-cols-[35%_1fr] md:gap-9': !indexUrl }">
-                <img v-if="episode.cover_url" :src="episode.cover_url" :alt="episode.alt_text || ''" loading="lazy" class="aspect-video w-full rounded-xl object-cover" />
+                <img v-if="episode.cover_url" :src="episode.cover_url" :alt="episode.alt_text || ''" :lang="episode.original_fields?.includes('alt_text') ? 'en' : undefined" loading="lazy" class="aspect-video w-full rounded-xl object-cover" />
                 <div class="min-w-0 break-words">
-                    <time v-if="episode.published_at" :datetime="episode.published_at" dir="ltr" class="text-sm font-semibold text-dark_pink">
-                        {{ episode.published_at.slice(0, 10) }}
+                    <span v-if="episode.is_sample" class="me-3 rounded-full bg-blue/10 px-3 py-1 text-sm font-semibold">
+                        {{ dv ? "ނަމޫނާ" : "Sample episode" }}
+                    </span>
+                    <time v-if="episode.published_at" :datetime="episode.released_at ?? episode.published_at" dir="ltr" class="text-sm font-semibold text-dark_pink">
+                        {{ (episode.released_at ?? episode.published_at).slice(0, 10) }}
                     </time>
-                    <h1 v-if="indexUrl" class="mt-2 font-berlin text-4xl font-bold">{{ episode.title }}</h1>
-                    <h2 v-else class="mt-2 font-berlin text-3xl font-bold">
+                    <h1 v-if="indexUrl" dir="auto" :lang="episode.original_fields?.includes('title') ? 'en' : undefined" class="mt-2 font-berlin text-4xl font-bold">{{ episode.title }}</h1>
+                    <h2 v-else dir="auto" :lang="episode.original_fields?.includes('title') ? 'en' : undefined" class="mt-2 font-berlin text-3xl font-bold">
                         <a :href="episode.url" class="hover:underline">{{ episode.title }}</a>
                     </h2>
-                    <p class="my-4 whitespace-pre-line leading-relaxed">{{ episode.description }}</p>
-                    <div class="flex flex-wrap gap-3">
+                    <p v-if="episode.description !== episode.title" dir="auto" :lang="episode.original_fields?.includes('description') ? 'en' : undefined"
+                       class="mt-4 whitespace-pre-line leading-relaxed">{{ episode.description }}</p>
+                    <div class="mt-4 flex flex-wrap gap-3">
                         <a v-for="platform in platforms" :key="platform.key" :href="episode[platform.key]"
                            :aria-label="[platform.label, episode.title].join(' · ')" target="_blank" rel="noopener noreferrer"
                            class="inline-flex items-center gap-2 rounded-full bg-blue px-4 py-3 text-sm font-semibold text-white first:bg-dark_pink hover:underline">

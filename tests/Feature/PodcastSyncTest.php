@@ -98,6 +98,12 @@ test('bulk publishing covers existing podcast drafts and preserves translations 
         ->where('episodes.0.title', 'ސުވާލުތައް')->where('episodes.0.original_fields', ['description']));
     $this->assertDatabaseHas('publication_logs', ['action' => 'published_by_command', 'actor_id' => null]);
     $this->assertDatabaseCount('publication_logs', 1);
+    fakeUnifiedPages(UploadedFile::fake()->image('cover.jpg')->get());
+    $this->artisan('podcasts:sync')->assertSuccessful();
+    $this->get('/en/Podcast')->assertInertia(fn (Assert $page) => $page
+        ->has('episodes', 4)->where('episodes.0.is_sample', false)
+        ->where('episodes.0.released_at', '2026-08-10T20:12:00+05:00')
+        ->where('episodes.1.is_sample', true));
 });
 
 test('an invalid cover does not create an episode or orphan an asset', function () {
