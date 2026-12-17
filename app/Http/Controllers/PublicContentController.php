@@ -6,6 +6,7 @@ use App\Models\ContentDocument;
 use App\Models\Event;
 use App\Models\News;
 use App\Models\Page;
+use App\Settings\AboutSettings;
 use App\Settings\DonationSettings;
 use App\Settings\GeneralSettings;
 use Illuminate\Support\Arr;
@@ -69,12 +70,23 @@ class PublicContentController extends Controller
 
     public function about(): Response
     {
-        return $this->pageWithFallback('about', 'web/About');
+        $settings = app(AboutSettings::class);
+        if ($settings->use_published_page && ($page = $this->publishedPage('about'))) {
+            return $this->show($page, $page->published_snapshot);
+        }
+
+        return Inertia::render('web/About', [
+            'about' => $settings->publicDetails(app()->getLocale()),
+            'alternateUrl' => $this->alternateListing('about'),
+        ]);
     }
 
     public function donate(): Response
     {
-        $response = $this->pageWithFallback('donate', 'web/Donate');
+        $page = $this->publishedPage('donate');
+        $response = $page ? $this->show($page, $page->published_snapshot) : Inertia::render('web/Donate', [
+            'alternateUrl' => $this->alternateListing('donate'),
+        ]);
 
         return $response->with('donation', app(DonationSettings::class)->publicDetails(app()->getLocale()));
     }
@@ -91,18 +103,9 @@ class PublicContentController extends Controller
         return $this->show($record, $record->draftSnapshot(), preview: true);
     }
 
-    private function pageWithFallback(string $slug, string $component): Response
+    private function publishedPage(string $slug): ?Page
     {
-        $page = Page::published(app()->getLocale())->with('media')->where('slug', $slug)->first();
-        if ($page) {
-            return $this->show($page, $page->published_snapshot);
-        }
-
-        abort_unless($slug === 'donate' || app()->isLocale('en'), 404);
-
-        return Inertia::render($component, [
-            'alternateUrl' => $slug === 'donate' ? $this->alternateListing('donate') : null,
-        ]);
+        return Page::published(app()->getLocale())->with('media')->where('slug', $slug)->first();
     }
 
     private function show(Event|News|Page $record, array $snapshot, array $relatedNews = [], bool $preview = false): Response
@@ -111,7 +114,7 @@ class PublicContentController extends Controller
         $copy = $snapshot['locales'][$locale];
         $otherLocale = $locale === 'en' ? 'dv' : 'en';
         $route = request()->route()->getName();
-        $alternate = $preview || (! request()->routeIs('donate', 'localized.donate') && blank(data_get($snapshot, "locales.{$otherLocale}.title")))
+        $alternate = $preview || (! request()->routeIs('donate', 'localized.donate', 'about', 'localized.about') && blank(data_get($snapshot, "locales.{$otherLocale}.title")))
             ? null
             : route('localized.'.str_replace('localized.', '', $route),
                 ['locale' => $otherLocale, ...Arr::only(request()->route()->parameters(), ['slug'])], absolute: false);
