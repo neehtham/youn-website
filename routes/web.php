@@ -33,6 +33,7 @@ Route::prefix('{locale}')->whereIn('locale', ['en', 'dv'])
 Route::get('/content-preview/{type}/{id}/{locale}', [PublicContentController::class, 'preview'])
     ->whereIn('locale', ['en', 'dv'])->middleware(['auth', SetPublicLocale::class])->name('content.preview');
 
+Route::get('/media-assets/{uuid}', [ContentMediaController::class, 'asset'])->whereUuid('uuid')->name('media.asset');
 Route::get('/content-media/{uuid}', ContentMediaController::class)->whereUuid('uuid')->name('content.media');
 
 Route::get('/dashboard', fn (Request $request) => redirect()->route(

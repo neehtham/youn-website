@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\MediaAsset;
 use App\Models\News;
 use App\Models\Page;
 use Illuminate\Http\Request;
@@ -12,18 +13,31 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ContentMediaController extends Controller
 {
+    public function asset(Request $request, string $uuid): StreamedResponse
+    {
+        $asset = MediaAsset::where('uuid', $uuid)->firstOrFail();
+        abort_unless($request->user()?->canEditContent() || $asset->usages()->where('state', 'published')->exists(), 404);
+
+        return $this->stream($asset->getFirstMedia('asset') ?? abort(404));
+    }
+
     public function __invoke(Request $request, string $uuid): StreamedResponse
     {
         $media = Media::query()->where('uuid', $uuid)->firstOrFail();
         $record = $media->model;
 
         abort_unless($record instanceof Event || $record instanceof News || $record instanceof Page, 404);
-        abort_unless(in_array($media->mime_type, config('filament-editorjs.image_mime_types'), true), 404);
 
         if (! $request->user()?->canEditContent()) {
             abort_unless($record->isPublished() && $this->isAttached($media, $record), 404);
         }
 
+        return $this->stream($media);
+    }
+
+    private function stream(Media $media): StreamedResponse
+    {
+        abort_unless(in_array($media->mime_type, config('filament-editorjs.image_mime_types'), true), 404);
         $disk = Storage::disk($media->disk);
         $path = $media->getPathRelativeToRoot();
         abort_unless($disk->exists($path), 404);
