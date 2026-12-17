@@ -119,3 +119,20 @@ test('the repeatable showcase lists only published episodes in newest first orde
         ->where('episodes.0.url', '/dv/Podcast/finding-your-voice')->where('episodes.1.title', 'ޓީމާ ތަޢާރަފުވުން'));
     $this->get('/dv/Podcast/questions-from-listeners')->assertNotFound();
 });
+
+test('shared cover edits mark affected publications for review without changing live alternative text', function () {
+    $cover = podcastCover();
+    $first = PodcastEpisode::create([...$this->episode, 'cover_media_asset_id' => $cover->id]);
+    $second = PodcastEpisode::create([...$this->episode, 'cover_media_asset_id' => $cover->id, 'slug' => 'second']);
+    $first->publish($this->publisher);
+    $second->publish($this->publisher);
+
+    $cover->update(['alt_text_dv' => 'އައު ފޮޓޯ']);
+    expect($first->fresh()->has_pending_changes)->toBeTrue()->and($second->fresh()->has_pending_changes)->toBeTrue();
+    $first->publish($this->publisher);
+    auth()->forgetGuards();
+    $this->get('/dv/Podcast/joining')->assertInertia(fn (Assert $page) => $page->where('episodes.0.alt_text', 'އައު ފޮޓޯ'));
+    $this->get('/dv/Podcast/second')->assertInertia(fn (Assert $page) => $page->where('episodes.0.alt_text', 'ވޮލަންޓިއަރެއް'));
+    $first->unpublish($this->publisher);
+    $this->get('/media-assets/'.$cover->uuid)->assertOk();
+});
