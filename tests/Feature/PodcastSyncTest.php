@@ -5,14 +5,17 @@ use App\Console\UnifiedPodcastFeed;
 use App\Models\MediaAsset;
 use App\Models\PodcastEpisode;
 use App\Models\User;
+use Database\Seeders\PodcastShowcaseSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    $this->withoutVite();
     Storage::fake('local');
     Http::preventStrayRequests();
     $this->editor = User::factory()->create(['role' => 'admin']);
@@ -43,7 +46,7 @@ function fakeUnifiedPages(string $thumbnail, string $title = 'Unified S2E6 - Hab
     ]);
 }
 
-test('the sync creates private drafts once and preserves editorial work even after URL edits', function () {
+test('the sync publishes both locales immediately and leaves later edits and withdrawals alone', function () {
     fakeUnifiedPages(UploadedFile::fake()->image('cover.jpg')->get());
     $this->artisan('podcasts:sync --dry-run')->assertSuccessful();
     expect(PodcastEpisode::count())->toBe(0);
@@ -51,7 +54,8 @@ test('the sync creates private drafts once and preserves editorial work even aft
 
     $this->artisan('podcasts:sync')->assertSuccessful();
     $episode = PodcastEpisode::sole();
-    expect($episode->isPublished())->toBeFalse()
+    expect($episode->isPublished())->toBeTrue()
+        ->and($episode->translate('title', 'dv', fallback: false))->toBeNull()
         ->and($episode->title)->toBe('Unified S2E6 - Habits')
         ->and($episode->description)->toBe('A talk on habits.')
         ->and($episode->source_released_at->toDateString())->toBe('2026-08-10')
@@ -60,10 +64,40 @@ test('the sync creates private drafts once and preserves editorial work even aft
         ->and($episode->cover->hasMedia('asset'))->toBeTrue()
         ->and($episode->cover->uploaded_by)->toBe($this->editor->id);
 
-    $this->get('/media-assets/'.$episode->cover->uuid)->assertNotFound();
+    $this->get('/media-assets/'.$episode->cover->uuid)->assertOk();
+    $this->get('/en/Podcast')->assertInertia(fn (Assert $page) => $page->where('episodes.0.title', $episode->title));
+    $this->get('/dv/Podcast/'.$episode->slug)->assertInertia(fn (Assert $page) => $page
+        ->where('episodes.0.title', $episode->title)
+        ->where('episodes.0.original_fields', ['title', 'description', 'alt_text']));
+    $this->assertDatabaseHas('publication_logs', ['publishable_id' => $episode->id, 'action' => 'published_on_import', 'actor_id' => null]);
     $episode->update(['title' => 'Editorial title', 'spotify_url' => 'https://open.spotify.com/episode/new-link']);
     $this->artisan('podcasts:sync')->expectsOutputToContain('1 existing')->assertSuccessful();
     expect(PodcastEpisode::sole()->title)->toBe('Editorial title')->and(MediaAsset::count())->toBe(1);
+    $this->get('/en/Podcast')->assertInertia(fn (Assert $page) => $page->where('episodes.0.title', 'Unified S2E6 - Habits'));
+    $episode->unpublish(User::factory()->create(['role' => 'super_admin']));
+    $this->artisan('podcasts:sync')->expectsOutputToContain('1 existing')->assertSuccessful();
+    $this->get('/media-assets/'.$episode->cover->uuid)->assertNotFound();
+    $this->get('/en/Podcast/'.$episode->slug)->assertNotFound();
+    $this->assertDatabaseCount('publication_logs', 2);
+});
+
+test('bulk publishing covers existing podcast drafts and preserves translations and pending changes', function () {
+    $this->seed(PodcastShowcaseSeeder::class);
+    $live = PodcastEpisode::where('slug', 'meeting-the-team')->firstOrFail();
+    $live->update(['title' => 'Pending title']);
+    $draft = PodcastEpisode::where('slug', 'questions-from-listeners')->firstOrFail();
+    $draft->update(['title_dv' => 'ސުވާލުތައް']);
+    $this->artisan('podcasts:publish-drafts')->expectsOutputToContain('Published 1 drafts')->assertSuccessful();
+    $this->artisan('podcasts:publish-drafts')->expectsOutputToContain('Published 0 drafts')->assertSuccessful();
+
+    expect(PodcastEpisode::published('en')->count())->toBe(3)
+        ->and(PodcastEpisode::published('dv')->count())->toBe(3)
+        ->and($live->fresh()->has_pending_changes)->toBeTrue()
+        ->and($live->fresh()->published_snapshot['locales']['en']['title'])->toBe('Meeting the team');
+    $this->get('/dv/Podcast/questions-from-listeners')->assertInertia(fn (Assert $page) => $page
+        ->where('episodes.0.title', 'ސުވާލުތައް')->where('episodes.0.original_fields', ['description']));
+    $this->assertDatabaseHas('publication_logs', ['action' => 'published_by_command', 'actor_id' => null]);
+    $this->assertDatabaseCount('publication_logs', 1);
 });
 
 test('an invalid cover does not create an episode or orphan an asset', function () {

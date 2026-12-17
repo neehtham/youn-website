@@ -23,9 +23,9 @@ class SyncPodcasts extends Command
 {
     protected $signature = 'podcasts:sync
         {--backfill : Also check the Spotify IDs collected via Load more episodes on the Unified show}
-        {--dry-run : Report proposed matches without downloading images or saving drafts}';
+        {--dry-run : Report proposed matches without downloading images or publishing episodes}';
 
-    protected $description = 'Import new Unified episodes with matching YouTube and Spotify links for editorial review';
+    protected $description = 'Import and publish new Unified episodes with matching YouTube and Spotify links';
 
     public function handle(UnifiedPodcastFeed $feed, PodcastMatcher $matcher): int
     {
@@ -90,7 +90,7 @@ class SyncPodcasts extends Command
                 if ($this->option('dry-run')) {
                     $this->line("{$id} -> {$video} | {$title}");
                 } else {
-                    $this->createDraft($source, $video, $editor, $feed->cover($video));
+                    $this->importAndPublish($source, $video, $editor, $feed->cover($video));
                 }
                 $knownYoutube[$video] = true;
                 $added++;
@@ -112,7 +112,7 @@ class SyncPodcasts extends Command
             }
         }
 
-        $summary = ($this->option('dry-run') ? 'Proposed' : 'Imported')." {$added} drafts, {$existing} existing, {$unmatched} unmatched, {$failed} failed.";
+        $summary = ($this->option('dry-run') ? 'Proposed' : 'Published')." {$added} episodes, {$existing} existing, {$unmatched} unmatched, {$failed} failed.";
         $this->info($summary);
         if (! $this->option('dry-run')) {
             Log::log($failed || $unmatched ? 'warning' : 'info', 'Unified podcast sync. '.$summary);
@@ -143,7 +143,7 @@ class SyncPodcasts extends Command
         return [$spotify, $youtube];
     }
 
-    private function createDraft(array $source, string $video, int $editor, string $image): void
+    private function importAndPublish(array $source, string $video, int $editor, string $image): void
     {
         $title = Str::limit(trim($source['name']), 255, '');
         $description = trim(strip_tags($source['description'] ?? '')) ?: $title;
@@ -168,6 +168,7 @@ class SyncPodcasts extends Command
                 $episode->source_youtube_id = $video;
                 $episode->source_released_at = $released ? Carbon::parse($released)->utc() : null;
                 $episode->save();
+                $episode->publishFromConsole();
             });
         } catch (Throwable $exception) {
             if ($media) {
