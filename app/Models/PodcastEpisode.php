@@ -30,7 +30,7 @@ class PodcastEpisode extends Model implements JsonTranslatable
         'cover_media_asset_id', 'youtube_url', 'spotify_url', 'feedback_enabled',
     ];
 
-    protected $casts = ['feedback_enabled' => 'boolean'];
+    protected $casts = ['feedback_enabled' => 'boolean', 'source_released_at' => 'datetime'];
 
     public function cover(): BelongsTo
     {

@@ -53,6 +53,7 @@ class PodcastEpisodeResource extends Resource
         return $table->defaultSort('updated_at', 'desc')->columns([
             TextColumn::make('title')->searchable()->wrap(),
             Publication::status(),
+            TextColumn::make('source_released_at')->label('Original release')->date()->sortable()->placeholder('Manual'),
             TextColumn::make('published_at')->dateTime()->sortable(),
         ])->recordActions([
             EditAction::make(),
