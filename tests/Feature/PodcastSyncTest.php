@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\PodcastMatcher;
+use App\Console\UnifiedPodcastFeed;
 use App\Models\MediaAsset;
 use App\Models\PodcastEpisode;
 use App\Models\User;
@@ -69,6 +70,24 @@ test('an invalid cover does not create an episode or orphan an asset', function 
     fakeUnifiedPages('not an image');
     $this->artisan('podcasts:sync')->assertFailed();
     expect(PodcastEpisode::count())->toBe(0)->and(MediaAsset::count())->toBe(0);
+});
+
+test('a late YouTube release can match a pending episode after it leaves the recent list', function () {
+    fakeUnifiedPages(UploadedFile::fake()->image('art.jpg')->get(), 'Unified S2E7 - Teamwork');
+    $this->artisan('podcasts:sync')->assertFailed();
+    $disk = Storage::disk('local');
+    expect($disk->json('podcasts/pending-spotify-ids.json'))->toBe(['abcdefghijklmnopqrstuv']);
+
+    $this->mock(UnifiedPodcastFeed::class, function ($feed) {
+        $feed->shouldReceive('videos')->andReturn(['aBc_123-xYz' => 'Unified S2E7 - Teamwork']);
+        $feed->shouldReceive('recent')->andReturn([]);
+        $feed->shouldReceive('episode')->once()->with('abcdefghijklmnopqrstuv')
+            ->andReturn(['id' => 'abcdefghijklmnopqrstuv', 'name' => 'Unified S2E7 - Teamwork']);
+        $feed->shouldReceive('cover')->andReturn(UploadedFile::fake()->image('cover.jpg')->get());
+    });
+    $this->artisan('podcasts:sync')->assertSuccessful();
+    expect(PodcastEpisode::sole()->title)->toBe('Unified S2E7 - Teamwork')
+        ->and($disk->json('podcasts/pending-spotify-ids.json'))->toBe([]);
 });
 
 test('a changed source page fails visibly and cannot create records', function () {

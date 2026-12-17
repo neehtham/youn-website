@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
@@ -52,7 +53,11 @@ class SyncPodcasts extends Command
         $videos = $feed->videos();
         $recent = $feed->recent();
         $archive = $this->option('backfill') ? File::json(resource_path('unified-spotify-archive.json'), flags: JSON_THROW_ON_ERROR) : [];
-        $ids = array_unique([...array_keys($recent), ...$archive]);
+        // Keep retrying discoveries even after they leave Spotify's first page.
+        $disk = Storage::disk('local');
+        $pendingPath = 'podcasts/pending-spotify-ids.json';
+        $pending = $disk->json($pendingPath, JSON_THROW_ON_ERROR) ?? [];
+        $ids = array_unique([...array_keys($recent), ...$pending, ...$archive]);
         $this->info(count($videos).' Unified videos, '.count($ids).' Spotify episodes to check.');
 
         $editor = User::whereNull('disabled_at')->whereIn('role', ['admin', 'super_admin'])->oldest('id')->value('id');
@@ -61,6 +66,7 @@ class SyncPodcasts extends Command
         }
 
         [$knownSpotify, $knownYoutube] = $this->existingSources();
+        $retry = [];
         $added = $existing = $unmatched = $failed = 0;
         foreach (array_reverse($ids) as $id) {
             if (isset($knownSpotify[$id])) {
@@ -75,6 +81,7 @@ class SyncPodcasts extends Command
                 $video = $matcher->match($title, $videos);
                 if (! $video || isset($knownYoutube[$video])) {
                     $this->warn("No unique available video for {$id} ({$title}).");
+                    $retry[] = $id;
                     $unmatched++;
 
                     continue;
@@ -88,9 +95,20 @@ class SyncPodcasts extends Command
                 $knownYoutube[$video] = true;
                 $added++;
             } catch (Throwable $exception) {
+                $retry[] = $id;
                 $failed++;
                 $this->error("Episode {$id}: ".$exception->getMessage());
                 report($exception);
+            }
+        }
+
+        foreach (array_diff_key($videos, $knownYoutube) as $video => $title) {
+            $this->line("Unpaired YouTube video: {$title} (https://youtu.be/{$video})");
+        }
+
+        if (! $this->option('dry-run') && ($retry || $pending)) {
+            if (! $disk->put($pendingPath, json_encode($retry, JSON_THROW_ON_ERROR))) {
+                throw new RuntimeException('Could not save pending Spotify episode IDs.');
             }
         }
 
@@ -108,8 +126,12 @@ class SyncPodcasts extends Command
     {
         $spotify = $youtube = [];
         foreach (PodcastEpisode::get(['source_spotify_id', 'source_youtube_id', 'spotify_url', 'youtube_url']) as $episode) {
-            $spotify[$episode->source_spotify_id] = true;
-            $youtube[$episode->source_youtube_id] = true;
+            if ($episode->source_spotify_id) {
+                $spotify[$episode->source_spotify_id] = true;
+            }
+            if ($episode->source_youtube_id) {
+                $youtube[$episode->source_youtube_id] = true;
+            }
             if (preg_match('~/episode/([a-zA-Z0-9]{22})(?:[/?#]|$)~', $episode->spotify_url, $match)) {
                 $spotify[$match[1]] = true;
             }
