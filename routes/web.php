@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContentMediaController;
+use App\Http\Controllers\PodcastController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicContentController;
 use App\Http\Middleware\SetPublicLocale;
@@ -15,6 +16,8 @@ Route::middleware(SetPublicLocale::class)->group(function (): void {
     Route::get('/Programes/{slug}', [PublicContentController::class, 'event'])->name('event.show');
     Route::get('/News', [PublicContentController::class, 'newsroom'])->name('news.index');
     Route::get('/News/{slug}', [PublicContentController::class, 'news'])->name('news.show');
+    Route::get('/Podcast', [PodcastController::class, 'index'])->name('podcast.index');
+    Route::get('/Podcast/{slug}', [PodcastController::class, 'show'])->name('podcast.show');
     Route::get('/Pages/{slug}', [PublicContentController::class, 'page'])->name('page.show');
 });
 
@@ -27,8 +30,13 @@ Route::prefix('{locale}')->whereIn('locale', ['en', 'dv'])
         Route::get('/Programes/{slug}', [PublicContentController::class, 'event'])->name('event.show');
         Route::get('/News', [PublicContentController::class, 'newsroom'])->name('news.index');
         Route::get('/News/{slug}', [PublicContentController::class, 'news'])->name('news.show');
+        Route::get('/Podcast', [PodcastController::class, 'index'])->name('podcast.index');
+        Route::get('/Podcast/{slug}', [PodcastController::class, 'show'])->name('podcast.show');
         Route::get('/Pages/{slug}', [PublicContentController::class, 'page'])->name('page.show');
     });
+
+Route::get('/content-preview/podcast_episodes/{id}/{locale}', [PodcastController::class, 'preview'])
+    ->whereIn('locale', ['en', 'dv'])->middleware(['auth', SetPublicLocale::class]);
 
 Route::get('/content-preview/{type}/{id}/{locale}', [PublicContentController::class, 'preview'])
     ->whereIn('locale', ['en', 'dv'])->middleware(['auth', SetPublicLocale::class])->name('content.preview');

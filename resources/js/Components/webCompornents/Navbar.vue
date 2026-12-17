@@ -20,6 +20,11 @@ const navItems = [
         icon: "pi pi-megaphone",
     },
     {
+        lable: "Unified podcast",
+        route: "/Podcast",
+        icon: "pi pi-headphones",
+    },
+    {
         lable: "About us",
         route: "/About",
         icon: "pi pi-info-circle",
@@ -38,7 +43,7 @@ export default {
         localizedItems() {
             const locale = this.page.props.publicLocale === 'dv' ? 'dv' : 'en';
             const prefix = this.page.props.localizedNavigation ? '/' + locale : '';
-            const dhivehi = ['މައި ސަފްޙާ', 'ޕްރޮގްރާމްތައް', 'ޚަބަރު', 'އަހަރެމެން', 'އެހީ'];
+            const dhivehi = ['މައި ސަފްޙާ', 'ޕްރޮގްރާމްތައް', 'ޚަބަރު', 'ޔުނިފައިޑް ޕޮޑްކާސްޓް', 'އަހަރެމެން', 'އެހީ'];
             return this.navItems.map((item, index) => ({
                 ...item,
                 lable: locale === 'dv' ? dhivehi[index] : item.lable,
