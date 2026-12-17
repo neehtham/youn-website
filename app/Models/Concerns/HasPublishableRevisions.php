@@ -57,21 +57,25 @@ trait HasPublishableRevisions
         Gate::forUser($actor)->authorize('publish-content');
         DB::transaction(function () use ($actor): void {
             $record = static::query()->lockForUpdate()->findOrFail($this->getKey());
-            $snapshot = $record->draftSnapshot();
-            $errors = $record->publicationErrors($snapshot);
-            if ($errors) {
-                throw ValidationException::withMessages(['publication' => $errors]);
-            }
-
-            if ($record instanceof News) {
-                $record->needs_review = false;
-            }
-
             $action = $record->isPublished() ? 'republished' : 'published';
-            $record->forceFill(['published_at' => now(), 'published_snapshot' => $snapshot, 'has_pending_changes' => false])->save();
-            $record->logPublication($actor, $action, $snapshot);
+            $record->publishSnapshot($record->draftSnapshot(), $actor, $action);
         });
         $this->refresh();
+    }
+
+    protected function publishSnapshot(array $snapshot, ?User $actor, string $action): void
+    {
+        $errors = $this->publicationErrors($snapshot);
+        if ($errors) {
+            throw ValidationException::withMessages(['publication' => $errors]);
+        }
+
+        if ($this instanceof News) {
+            $this->needs_review = false;
+        }
+
+        $this->forceFill(['published_at' => now(), 'published_snapshot' => $snapshot, 'has_pending_changes' => false])->save();
+        $this->logPublication($actor, $action, $snapshot);
     }
 
     public function unpublish(User $actor): void
@@ -88,11 +92,11 @@ trait HasPublishableRevisions
         $this->refresh();
     }
 
-    private function logPublication(User $actor, string $action, array $snapshot): void
+    private function logPublication(?User $actor, string $action, array $snapshot): void
     {
         PublicationLog::create([
             'publishable_type' => $this->getMorphClass(), 'publishable_id' => $this->getKey(),
-            'actor_id' => $actor->getKey(), 'action' => $action, 'snapshot' => $snapshot, 'occurred_at' => now(),
+            'actor_id' => $actor?->getKey(), 'action' => $action, 'snapshot' => $snapshot, 'occurred_at' => now(),
         ]);
     }
 }

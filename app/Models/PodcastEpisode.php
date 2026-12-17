@@ -69,6 +69,32 @@ class PodcastEpisode extends Model implements JsonTranslatable
         return $snapshot;
     }
 
+    public function publishFromConsole(): bool
+    {
+        abort_unless(app()->runningInConsole(), 403);
+
+        return DB::transaction(function (): bool {
+            $episode = self::lockForUpdate()->findOrFail($this->getKey());
+            if ($episode->published_snapshot !== null || $episode->published_at !== null) {
+                return false;
+            }
+
+            Validator::make($episode->getAttributes(), self::DESTINATIONS)->validate();
+            $snapshot = $episode->draftSnapshot();
+            // Preserve source-language metadata only in the public snapshot. Translation fields stay editable and blank.
+            foreach ($snapshot['locales']['en'] as $field => $value) {
+                if (blank($snapshot['locales']['dv'][$field])) {
+                    $snapshot['locales']['dv'][$field] = $value;
+                    $snapshot['locales']['dv']['original_fields'][] = $field;
+                }
+            }
+
+            $episode->publishSnapshot($snapshot, null, $this->wasRecentlyCreated ? 'published_on_import' : 'published_by_command');
+
+            return true;
+        });
+    }
+
     protected function publicationErrors(array $snapshot): array
     {
         $errors = [];
