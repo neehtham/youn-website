@@ -13,7 +13,7 @@ class PageForm
         return $schema
             ->components([
                 TextInput::make('title')->required()->maxLength(255),
-                TextInput::make('slug')->required()->maxLength(255)
+                TextInput::make('slug')->default(fn () => request('intro') === 'podcast' ? 'podcast' : null)->required()->maxLength(255)
                     ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true)
                     ->disabled(fn ($record): bool => $record?->published_snapshot !== null),
                 ContentEditor::coverField(),
