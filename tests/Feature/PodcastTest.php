@@ -4,8 +4,10 @@ use App\Filament\Resources\MediaAssets\Pages\ManageMediaAssets;
 use App\Filament\Resources\PodcastEpisodes\Pages\CreatePodcastEpisode;
 use App\Filament\Resources\PodcastEpisodes\Pages\EditPodcastEpisode;
 use App\Models\MediaAsset;
+use App\Models\Page;
 use App\Models\PodcastEpisode;
 use App\Models\User;
+use Database\Seeders\PodcastShowcaseSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -93,4 +95,27 @@ test('publications freeze translations and cover access until republished or wit
     $this->get('/media-assets/'.$next->uuid)->assertNotFound();
     $this->get('/en/Podcast')->assertInertia(fn (Assert $page) => $page->has('episodes', 0));
     $this->assertDatabaseHas('publication_logs', ['publishable_type' => PodcastEpisode::class, 'action' => 'republished']);
+});
+
+test('the repeatable showcase lists only published episodes in newest first order with the published introduction', function () {
+    $this->seed(PodcastShowcaseSeeder::class);
+    $page = Page::where('slug', 'podcast')->sole();
+    $page->update(['title' => 'Unpublished heading']);
+    PodcastEpisode::where('slug', 'meeting-the-team')->firstOrFail()->update(['title' => 'Pending revision']);
+    $this->seed(PodcastShowcaseSeeder::class);
+
+    expect($page->fresh()->title)->toBe('Unpublished heading')
+        ->and(PodcastEpisode::count())->toBe(3)
+        ->and(MediaAsset::count())->toBe(3);
+    $this->get('/admin/podcast-episodes')->assertOk()
+        ->assertSee('Pending revision')->assertSee('Questions from listeners')
+        ->assertSee('/dv/Podcast/meeting-the-team', false)->assertSee("/admin/pages/{$page->id}/edit", false);
+    auth()->forgetGuards();
+    $this->get('/Podcast')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('intro.title', 'Unified podcast')->where('intro.html', fn (string $html) => str_contains($html, 'On Unified'))
+        ->has('episodes', 2)->where('episodes.0.url', '/en/Podcast/finding-your-voice')
+        ->where('episodes.1.title', 'Meeting the team')->where('alternateUrl', '/dv/Podcast'));
+    $this->get('/dv/Podcast')->assertInertia(fn (Assert $page) => $page->where('intro.title', 'ޔުނިފައިޑް ޕޮޑްކާސްޓް')
+        ->where('episodes.0.url', '/dv/Podcast/finding-your-voice')->where('episodes.1.title', 'ޓީމާ ތަޢާރަފުވުން'));
+    $this->get('/dv/Podcast/questions-from-listeners')->assertNotFound();
 });
