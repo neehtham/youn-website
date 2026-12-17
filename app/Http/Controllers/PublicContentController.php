@@ -6,6 +6,8 @@ use App\Models\ContentDocument;
 use App\Models\Event;
 use App\Models\News;
 use App\Models\Page;
+use App\Settings\DonationSettings;
+use App\Settings\GeneralSettings;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -72,7 +74,9 @@ class PublicContentController extends Controller
 
     public function donate(): Response
     {
-        return $this->pageWithFallback('donate', 'web/Donate');
+        $response = $this->pageWithFallback('donate', 'web/Donate');
+
+        return $response->with('donation', app(DonationSettings::class)->publicDetails(app()->getLocale()));
     }
 
     public function preview(string $type, int $id): Response
@@ -94,9 +98,11 @@ class PublicContentController extends Controller
             return $this->show($page, $page->published_snapshot);
         }
 
-        abort_unless(app()->isLocale('en'), 404);
+        abort_unless($slug === 'donate' || app()->isLocale('en'), 404);
 
-        return Inertia::render($component);
+        return Inertia::render($component, [
+            'alternateUrl' => $slug === 'donate' ? $this->alternateListing('donate') : null,
+        ]);
     }
 
     private function show(Event|News|Page $record, array $snapshot, array $relatedNews = [], bool $preview = false): Response
@@ -105,7 +111,7 @@ class PublicContentController extends Controller
         $copy = $snapshot['locales'][$locale];
         $otherLocale = $locale === 'en' ? 'dv' : 'en';
         $route = request()->route()->getName();
-        $alternate = $preview || blank(data_get($snapshot, "locales.{$otherLocale}.title"))
+        $alternate = $preview || (! request()->routeIs('donate', 'localized.donate') && blank(data_get($snapshot, "locales.{$otherLocale}.title")))
             ? null
             : route('localized.'.str_replace('localized.', '', $route),
                 ['locale' => $otherLocale, ...Arr::only(request()->route()->parameters(), ['slug'])], absolute: false);
@@ -119,7 +125,7 @@ class PublicContentController extends Controller
             'preview' => $preview,
             'content' => [
                 'title' => $copy['title'],
-                'published_at' => $record instanceof News && ! $preview ? $record->published_at?->toIso8601String() : null,
+                'published_at' => $record instanceof News && ! $preview ? $record->published_at?->setTimezone(app(GeneralSettings::class)->timezone)->toIso8601String() : null,
                 'related_event' => $event ? [
                     'title' => $event->published_snapshot['locales'][$locale]['title'],
                     'url' => $this->contentUrl('event.show', $event->slug),
@@ -143,7 +149,7 @@ class PublicContentController extends Controller
 
         return $records->map(fn (Event|News $record): array => [
             'slug' => $record->slug,
-            'published_at' => $record->published_at?->toIso8601String(),
+            'published_at' => $record->published_at?->setTimezone(app(GeneralSettings::class)->timezone)->toIso8601String(),
             'title' => $record->published_snapshot['locales'][$locale]['title'],
             'excerpt' => $record->published_snapshot['locales'][$locale]['excerpt'],
             'cover_url' => $this->mediaUrl($record->published_snapshot['cover']),

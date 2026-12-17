@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DonationDetails, { type BankDetails } from "@/Components/content/DonationDetails.vue";
 import ContentBody from "@/Components/content/ContentBody.vue";
 import ContentGallery from "@/Components/content/ContentGallery.vue";
 import MainLayout from "@/Layouts/MainLayout.vue";
@@ -10,6 +11,7 @@ const dv = computed(() => page.props.publicLocale === "dv");
 
 defineProps<{
     preview?: boolean;
+    donation?: BankDetails;
     content: {
         title: string;
         excerpt: string | null;
@@ -44,6 +46,7 @@ defineProps<{
                 <img v-if="content.cover_url" :src="content.cover_url" alt="" class="mt-8 max-h-[32rem] w-full rounded-xl object-contain" />
             </header>
             <ContentBody class="mx-2 my-12 sm:mx-6 md:mx-10" :html="content.html" />
+            <DonationDetails v-if="donation" :details="donation" />
             <ContentGallery :images="content.gallery" />
             <section v-if="content.related_news.length" class="mt-12" aria-labelledby="related-news-heading">
                 <h2 id="related-news-heading" class="mb-4 font-berlin text-3xl font-bold text-blue">{{ dv ? "ގުޅުންހުރި ޚަބަރު" : "Related news" }}</h2>

@@ -6,6 +6,7 @@ use App\Filament\Pages\GeneralSettings;
 use App\Filament\Pages\ReceiptSettings;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Inertia\Testing\AssertableInertia as Assert;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -48,5 +49,7 @@ test('donations require bilingual details and a valid private inbox', function (
             'inquiry_response_time_text' => ['en' => 'Two days', 'dv' => 'ދެ ދުވަސް'],
             'donations_inbox_email' => 'private@example.org',
         ])->call('save')->assertHasNoFormErrors();
-    expect(app(App\Settings\DonationSettings::class)->refresh()->bank_name['dv'])->toBe('ބޭންކު');
+    auth()->forgetGuards();
+    $this->get('/dv/Donate')->assertOk()->assertInertia(fn (Assert $page) => $page->where('donation.bank_name', 'ބޭންކު')->missing('donation.donations_inbox_email'))->assertDontSee('private@example.org');
+    $this->get('/Donate')->assertOk()->assertSee('Test Bank')->assertDontSee('private@example.org')->assertDontSee('Two days');
 });

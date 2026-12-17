@@ -1,21 +1,20 @@
 <script setup lang="ts">
-import Navbar from "@/Components/webCompornents/Navbar.vue";
-import WebFooter from "@/Components/webCompornents/webFooter.vue";
-import { Head } from "@inertiajs/vue3";
+import DonationDetails, { type BankDetails } from "@/Components/content/DonationDetails.vue";
 import MainLayout from "@/Layouts/MainLayout.vue";
-</script>
-<script lang="ts">
-function copyToClipboard(text: string, elementId: string) {
-    navigator.clipboard.writeText(text).then(() => {
-        const message = document.getElementById(elementId);
-        message?.classList.remove("hidden");
-        setTimeout(() => message?.classList.add("hidden"), 1500);
-    });
-}
+import { Head, usePage } from "@inertiajs/vue3";
+
+const page = usePage();
+defineProps<{ donation: BankDetails }>();
 </script>
 <template>
     <MainLayout>
-        <div class="relative z-10 max-w-4xl mx-auto p-6">
+        <Head :title="page.props.publicLocale === 'dv' ? 'އެހީ' : 'Donate'" />
+        <div class="relative z-10 mx-auto w-full max-w-4xl px-6 py-12">
+            <template v-if="page.props.publicLocale === 'dv'">
+                <h1 class="text-center text-4xl font-bold leading-relaxed text-blue">އަހަރެމެންނާ ގުޅިލައްވާ</h1>
+                <p class="mt-5 text-center text-xl leading-loose text-blue">ތިބާގެ އެހީއަކީ ޒުވާނުންނަށް އައު ފުރުޞަތުތައް ހޯދައިދެވޭ މަގެކެވެ.</p>
+            </template>
+            <template v-else>
             <h1
                 class="text-5xl font-extrabold text-blue font-berlin text-center"
             >
@@ -29,40 +28,9 @@ function copyToClipboard(text: string, elementId: string) {
                 Your Donation Fuels Youth Empowerment and Community Growth
             </p>
 
-            <div class="text-lg text-blue items-center mt-6">
-                <p
-                    class="flex items-center justify-center"
-                    onclick="copyToClipboard('90101555001461000', 'mvrCopied')"
-                >
-                    📄
-                    <span class="ml-2 font-medium"
-                        >MVR ACC:
-                        <span class="font-mono hover:text-darkBlue"
-                            >90101555001461000</span
-                        ></span
-                    >
-                </p>
-                <span id="mvrCopied" class="text-green-600 text-sm hidden"
-                    >Copied!</span
-                >
-
-                <p
-                    class="flex items-center justify-center mt-2"
-                    onclick="copyToClipboard('90101555001462000', 'usdCopied')"
-                >
-                    📄
-                    <span class="ml-2 font-medium"
-                        >USD ACC:
-                        <span class="font-mono hover:text-darkBlue"
-                            >90101555001462000</span
-                        ></span
-                    >
-                </p>
-                <span id="usdCopied" class="text-green-600 text-sm hidden"
-                    >Copied!</span
-                >
-            </div>
-
+            </template>
+            <DonationDetails :details="donation" />
+            <div v-if="page.props.publicLocale !== 'dv'">
             <p class="text-blue mt-6 leading-relaxed text-xl font-medium">
                 Your contribution directly supports events and initiatives that
                 empower youth, enhance their skills, and foster a stronger sense
@@ -99,6 +67,7 @@ function copyToClipboard(text: string, elementId: string) {
                 our youth with the tools they need to succeed and contribute
                 meaningfully to their communities.
             </p>
+            </div>
         </div>
     </MainLayout>
 </template>
