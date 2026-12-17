@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\MediaAsset;
 use App\Models\News;
 use App\Models\Page;
+use App\Settings\WebsiteSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -13,6 +14,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ContentMediaController extends Controller
 {
+    public function logo(WebsiteSettings $settings, string $filename): StreamedResponse
+    {
+        $path = 'site-logos/'.$filename;
+        $disk = Storage::disk('local');
+        abort_unless($settings->logo === $path && $disk->exists($path), 404);
+        $type = $disk->mimeType($path);
+        abort_unless(in_array($type, WebsiteSettings::LOGO_TYPES, true), 404);
+
+        return $disk->response($path, $filename, [
+            'Content-Type' => $type,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function asset(Request $request, string $uuid): StreamedResponse
     {
         $asset = MediaAsset::where('uuid', $uuid)->firstOrFail();

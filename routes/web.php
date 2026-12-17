@@ -41,6 +41,7 @@ Route::get('/content-preview/podcast_episodes/{id}/{locale}', [PodcastController
 Route::get('/content-preview/{type}/{id}/{locale}', [PublicContentController::class, 'preview'])
     ->whereIn('locale', ['en', 'dv'])->middleware(['auth', SetPublicLocale::class])->name('content.preview');
 
+Route::get('/site-logo/{filename}', [ContentMediaController::class, 'logo'])->name('website.logo');
 Route::get('/media-assets/{uuid}', [ContentMediaController::class, 'asset'])->whereUuid('uuid')->name('media.asset');
 Route::get('/content-media/{uuid}', ContentMediaController::class)->whereUuid('uuid')->name('content.media');
 
