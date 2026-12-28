@@ -64,7 +64,7 @@ class WebsiteSettings extends Settings
 
     private function localizedUrl(string $url, string $locale): string
     {
-        if (preg_match('~^/(?:About|Donate|Podcast|News|Programes|Pages)(?:[/?#]|$)~', $url) || $url === '/') {
+        if (preg_match('~^/(?:About|Donate|Podcast|Gallery|News|Programes|Pages)(?:[/?#]|$)~', $url) || $url === '/') {
             return '/'.$locale.($url === '/' ? '' : $url);
         }
 

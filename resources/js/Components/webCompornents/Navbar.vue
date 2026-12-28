@@ -24,6 +24,11 @@ const navItems = [
         icon: "pi pi-headphones",
     },
     {
+        label: "Gallery",
+        route: "/Gallery",
+        icon: "pi pi-images",
+    },
+    {
         label: "About us",
         route: "/About",
         icon: "pi pi-info-circle",
@@ -39,7 +44,7 @@ const page = usePage();
 const localizedItems = computed(() => {
     const locale = page.props.publicLocale === 'dv' ? 'dv' : 'en';
     const prefix = page.props.localizedNavigation ? '/' + locale : '';
-    const dhivehi = ['މައި ސަފްޙާ', 'ޕްރޮގްރާމްތައް', 'ޚަބަރު', 'ޔުނިފައިޑް ޕޮޑްކާސްޓް', 'އަހަރެމެން', 'އެހީ'];
+    const dhivehi = ['މައި ސަފްޙާ', 'ޕްރޮގްރާމްތައް', 'ޚަބަރު', 'ޔުނިފައިޑް ޕޮޑްކާސްޓް', 'ފޮޓޯ ގެލެރީ', 'އަހަރެމެން', 'އެހީ'];
     return navItems.map((item, index) => ({
         ...item,
         label: locale === 'dv' ? dhivehi[index] : item.label,
@@ -70,7 +75,7 @@ const localizedItems = computed(() => {
 
                         <div
                             v-if="isMenuOpen"
-                            class="absolute top-0 left-0 w-full bg-white shadow-md z-50"
+                            class="absolute top-0 left-0 max-h-dvh w-full overflow-y-auto bg-white shadow-md z-50"
                         >
                             <div
                                 class="flex justify-between items-center px-4 py-2"
