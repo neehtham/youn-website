@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContentMediaController;
+use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\PodcastController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicContentController;
@@ -18,6 +19,7 @@ Route::middleware(SetPublicLocale::class)->group(function (): void {
     Route::get('/News/{slug}', [PublicContentController::class, 'news'])->name('news.show');
     Route::get('/Podcast', [PodcastController::class, 'index'])->name('podcast.index');
     Route::get('/Podcast/{slug}', [PodcastController::class, 'show'])->name('podcast.show');
+    Route::get('/Gallery', GalleryController::class)->name('gallery.index');
     Route::get('/Pages/{slug}', [PublicContentController::class, 'page'])->name('page.show');
 });
 
@@ -32,6 +34,7 @@ Route::prefix('{locale}')->whereIn('locale', ['en', 'dv'])
         Route::get('/News/{slug}', [PublicContentController::class, 'news'])->name('news.show');
         Route::get('/Podcast', [PodcastController::class, 'index'])->name('podcast.index');
         Route::get('/Podcast/{slug}', [PodcastController::class, 'show'])->name('podcast.show');
+        Route::get('/Gallery', GalleryController::class)->name('gallery.index');
         Route::get('/Pages/{slug}', [PublicContentController::class, 'page'])->name('page.show');
     });
 
