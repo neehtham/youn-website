@@ -3,7 +3,8 @@ import { usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 
 const props = defineProps<{
-    images: { url: string; alt: string; title?: string; href?: string }[];
+    images: { url: string; alt: string }[];
+    source?: { title: string; href: string };
     featured?: boolean;
 }>();
 
@@ -57,10 +58,6 @@ function swipe(event: TouchEvent) {
                 :class="{ 'sm:opacity-0': position !== 0 || !featured }">
                 <i class="pi pi-expand text-sm"></i>
             </span>
-            <span v-if="featured && position === 0 && photo.title" aria-hidden="true"
-                class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-darkBlue/90 to-transparent px-5 pb-5 pt-16 text-start text-xl font-bold text-white sm:px-7 sm:pb-7 sm:text-2xl">
-                <bdi class="line-clamp-2">{{ photo.title }}</bdi>
-            </span>
         </button>
     </div>
 
@@ -86,9 +83,9 @@ function swipe(event: TouchEvent) {
                     <i aria-hidden="true" class="pi pi-chevron-left rtl:rotate-180"></i>
                 </button>
                 <div v-if="current" class="mx-auto max-h-[22dvh] min-w-0 max-w-2xl overflow-y-auto text-center leading-relaxed" aria-live="polite">
-                    <p v-if="current.alt !== current.title" dir="auto">{{ current.alt }}</p>
-                    <a v-if="current.href" :href="current.href" class="underline underline-offset-4 hover:text-lightBlue">
-                        <bdi>{{ current.title }}</bdi>
+                    <p v-if="current.alt !== source?.title" dir="auto">{{ current.alt }}</p>
+                    <a v-if="source" :href="source.href" class="underline underline-offset-4 hover:text-lightBlue">
+                        <bdi>{{ source.title }}</bdi>
                     </a>
                 </div>
                 <button v-if="multiple" type="button" class="viewer-control sm:absolute sm:end-5 sm:top-1/2 sm:-translate-y-1/2"
