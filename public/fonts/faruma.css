@@ -1,0 +1,28 @@
+@font-face {
+    font-family: Faruma;
+    src: url("./Faruma-Regular.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+0780-07BF;
+}
+
+html.fi {
+    --font-family: Faruma, "Inter Variable";
+    --font-family-mono: Faruma, ui-monospace;
+    --font-family-serif: Faruma, ui-serif;
+}
+
+.editorjs-wrapper .codex-editor {
+    font-family: var(--font-family), sans-serif;
+    padding-block: 1rem;
+}
+
+.editorjs-wrapper .ce-block {
+    padding-inline: clamp(1rem, 6%, 4rem);
+}
+
+.editorjs-wrapper [contenteditable="true"] {
+    font-family: inherit;
+    line-height: 1.8;
+}

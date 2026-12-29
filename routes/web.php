@@ -1,52 +1,61 @@
 <?php
 
-use App\Http\Controllers\EventController;
-use App\Http\Controllers\UploadController;
+use App\Http\Controllers\ContentMediaController;
+use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\PodcastController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\MediaController;
-use Illuminate\Foundation\Application;
+use App\Http\Controllers\PublicContentController;
+use App\Http\Middleware\SetPublicLocale;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('web/Welcome', [
-        'appName' => 'Youth Union',
-        'events' => \App\Models\Event::all(['title', 'slug', 'excerpt']),
-    ]);
+Route::middleware(SetPublicLocale::class)->group(function (): void {
+    Route::get('/', [PublicContentController::class, 'home'])->name('home');
+    Route::get('/About', [PublicContentController::class, 'about'])->name('about');
+    Route::get('/Donate', [PublicContentController::class, 'donate'])->name('donate');
+    Route::get('/Programes', [PublicContentController::class, 'events'])->name('event.index');
+    Route::get('/Programes/{slug}', [PublicContentController::class, 'event'])->name('event.show');
+    Route::get('/News', [PublicContentController::class, 'newsroom'])->name('news.index');
+    Route::get('/News/{slug}', [PublicContentController::class, 'news'])->name('news.show');
+    Route::get('/Podcast', [PodcastController::class, 'index'])->name('podcast.index');
+    Route::get('/Podcast/{slug}', [PodcastController::class, 'show'])->name('podcast.show');
+    Route::get('/Gallery', GalleryController::class)->name('gallery.index');
+    Route::get('/Pages/{slug}', [PublicContentController::class, 'page'])->name('page.show');
 });
 
-Route::get('/About', function () {
-    return Inertia::render('web/About');
-});
-Route::get('/Donate', function () {
-    return Inertia::render('web/Donate');
-});
+Route::prefix('{locale}')->whereIn('locale', ['en', 'dv'])
+    ->middleware(SetPublicLocale::class)->name('localized.')->group(function (): void {
+        Route::get('/', [PublicContentController::class, 'home'])->name('home');
+        Route::get('/About', [PublicContentController::class, 'about'])->name('about');
+        Route::get('/Donate', [PublicContentController::class, 'donate'])->name('donate');
+        Route::get('/Programes', [PublicContentController::class, 'events'])->name('event.index');
+        Route::get('/Programes/{slug}', [PublicContentController::class, 'event'])->name('event.show');
+        Route::get('/News', [PublicContentController::class, 'newsroom'])->name('news.index');
+        Route::get('/News/{slug}', [PublicContentController::class, 'news'])->name('news.show');
+        Route::get('/Podcast', [PodcastController::class, 'index'])->name('podcast.index');
+        Route::get('/Podcast/{slug}', [PodcastController::class, 'show'])->name('podcast.show');
+        Route::get('/Gallery', GalleryController::class)->name('gallery.index');
+        Route::get('/Pages/{slug}', [PublicContentController::class, 'page'])->name('page.show');
+    });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/Programes/create', [EventController::class, 'create'])->name('event.create');
-    Route::post('/Programes/create', [EventController::class, 'store'])->name('event.store');
-    Route::post('uploads/process', [UploadController::class, 'process'])->name('uploads.process');
-    Route::delete('uploads/process', [UploadController::class, 'deleteTemp'])->name('uploads.deleteTemp');
-    Route::post('uploads/save', [UploadController::class, 'save'])->name('uploads.save');
-    Route::get('/Programes/edit', [EventController::class, 'view'])->name('event.view');
-    Route::get('/Programes/edit/{event}', [EventController::class, 'edit'])->name('event.edit');
-    Route::put('/Programes/edit/{event}', [UploadController::class, 'update'])->name('event.update');
-    Route::delete('/Programes/edit{event}', [EventController::class, 'destroy'])->name('event.delete');
-    Route::delete('/media/{media}', [MediaController::class, 'destroy'])->name('media.delete');
-});
+Route::get('/content-preview/podcast_episodes/{id}/{locale}', [PodcastController::class, 'preview'])
+    ->whereIn('locale', ['en', 'dv'])->middleware(['auth', SetPublicLocale::class]);
 
-Route::get('/Programes', [EventController::class, 'index'])->name('event.index');
-Route::get('/Programes/{event}', [EventController::class, 'show'])->name('event.show');
-Route::get('/dashboard', function () {
-    return Inertia::render('portal/Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/content-preview/{type}/{id}/{locale}', [PublicContentController::class, 'preview'])
+    ->whereIn('locale', ['en', 'dv'])->middleware(['auth', SetPublicLocale::class])->name('content.preview');
+
+Route::get('/site-logo/{filename}', [ContentMediaController::class, 'logo'])->name('website.logo');
+Route::get('/media-assets/{uuid}', [ContentMediaController::class, 'asset'])->whereUuid('uuid')->name('media.asset');
+Route::get('/content-media/{uuid}', ContentMediaController::class)->whereUuid('uuid')->name('content.media');
+
+Route::get('/dashboard', fn (Request $request) => redirect()->route(
+    $request->user()->canEditContent() ? 'filament.admin.pages.dashboard' : 'home',
+))->middleware('auth')->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::get('/profiles', [ProfileController::class, 'show'])->name('profile.show');
 });
 
-
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

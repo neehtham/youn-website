@@ -31,8 +31,8 @@ export default {
         const getPhoto = (slug: string) => {
             const logos: Record<string, string> = {
                 string: "/images/program_logos/string.png",
-                ykotr: "/images/program_logos/ykotr.png",
-                syg: "/images/program_logos/syg.png",
+                'king-of-the-ring': "/images/program_logos/ykotr.png",
+                'set-your-goal': "/images/program_logos/syg.png",
             };
             return logos[slug] || "/images/events/placeholder.png";
         };
@@ -47,7 +47,7 @@ export default {
 };
 </script>
 <template>
-    <div class="max-w-md xl:max-w-lg px-8">
+    <div class="w-full min-w-0 max-w-md px-6 xl:max-w-lg">
         <swiper
             :modules="modules"
             :slides-per-view="1"
@@ -58,16 +58,16 @@ export default {
             @slideChange="onSlideChange"
         >
             <swiper-slide v-for="event in events" :key="event.slug">
-                <div class="flex flex-col gap-5 text-left xl:flex-row">
-                    <a :href="'/Programes/' + event.slug">
+                <div class="flex flex-col gap-5 text-start xl:flex-row">
+                    <a :href="event.url">
                         <img
                             class="w-full rounded-lg xl:w-64"
-                            :src="getPhoto(event.slug)"
-                            alt="Logo"
+                            :src="event.cover_url ?? getPhoto(event.slug)"
+                            alt=""
                         />
                     </a>
                     <div class="flex flex-col gap-2 items-center pb-4">
-                        <a :href="'/Programes/' + event.slug" class="w-full">
+                        <a :href="event.url" class="w-full">
                             <p
                                 class="text-3xl text-blue font-extrabold hover:underline"
                             >

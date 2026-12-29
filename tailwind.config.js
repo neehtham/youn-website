@@ -14,8 +14,12 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ["Figtree", ...defaultTheme.fontFamily.sans],
+                mono: ["Faruma", ...defaultTheme.fontFamily.mono],
+                serif: ["Faruma", ...defaultTheme.fontFamily.serif],
+                sans: ["Faruma", "Figtree", ...defaultTheme.fontFamily.sans],
+                berlin: ["Faruma", "Berlin Sans FB Demi", ...defaultTheme.fontFamily.sans],
                 hadings: [
+                    "Faruma",
                     "Berlin Sans FB Demi",
                     ...defaultTheme.fontFamily.sans,
                 ],

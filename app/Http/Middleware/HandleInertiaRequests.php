@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Settings\GeneralSettings;
+use App\Settings\WebsiteSettings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,6 +40,11 @@ class HandleInertiaRequests extends Middleware
                 'success' => session('success'),
                 'error' => session('error'),
             ],
+            'website' => fn () => app(WebsiteSettings::class)->publicDetails(app()->getLocale()),
+            'siteTimezone' => fn () => app(GeneralSettings::class)->timezone,
+            'feedbackSections' => fn () => app(GeneralSettings::class)->feedback_enabled_sections,
+            'publicLocale' => fn () => app()->getLocale(),
+            'localizedNavigation' => fn () => $request->route('locale') !== null,
             'showLoading' => (bool) session()->get('showLoading', false),
         ];
     }

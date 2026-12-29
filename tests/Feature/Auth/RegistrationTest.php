@@ -1,19 +1,24 @@
 <?php
 
-test('registration screen can be rendered', function () {
-    $response = $this->get('/register');
+use App\Models\User;
 
-    $response->assertStatus(200);
+test('registration requires an authenticated account', function () {
+    $this->get('/register')->assertRedirect(route('login'));
+    $this->post('/register', ['email' => 'new@example.test'])->assertRedirect(route('login'));
+    $this->assertDatabaseMissing('users', ['email' => 'new@example.test']);
 });
 
-test('new users can register', function () {
+test('a signed-in user can create a regular account', function () {
+    $this->actingAs(User::factory()->create());
+    $this->get('/register')->assertOk();
+
     $response = $this->post('/register', [
         'name' => 'Test User',
-        'email' => 'test@example.com',
+        'email' => 'new@example.test',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);
 
-    $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertDatabaseHas('users', ['email' => 'new@example.test', 'is_content_admin' => false]);
 });

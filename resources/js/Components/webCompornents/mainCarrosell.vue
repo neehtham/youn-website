@@ -11,7 +11,7 @@ import "swiper/css/pagination";
 const eventes = [
     {
         name: "String 2025",
-        photo: "/images/program_images/string3.jpg",
+        photo: "/images/program_images/String3.jpg",
     },
     {
         name: "Set Your Goal 2024",
@@ -62,7 +62,7 @@ export default {
             @swiper="onSwiper"
             @slideChange="onSlideChange"
         >
-            <swiper-slide v-for="event in eventes" :key="event.name">
+            <swiper-slide v-for="event in eventes" :key="event.photo">
                 <div
                     class="flex flex-col items-center justify-center gap-5 text-left"
                 >

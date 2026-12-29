@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +51,8 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        abort_if($user->role !== null, 403);
+
         Auth::logout();
 
         $user->delete();
@@ -60,11 +61,5 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return Redirect::to('/');
-    }
-    public function show(Request $request): Response
-    {
-        return Inertia::render('portal/Profile/Show', [
-            'users' => User::all(),
-        ]);
     }
 }
