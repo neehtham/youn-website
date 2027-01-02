@@ -6,6 +6,7 @@ export interface NewsStory {
     title: string;
     excerpt: string | null;
     cover_url: string | null;
+    cover_alt?: string;
     url: string;
     published_at: string;
 }
@@ -25,7 +26,7 @@ const dv = computed(() => page.props.publicLocale === "dv");
                 :class="index === 0 ? 'flex-col' : 'items-start border-t border-blue/15 pt-5'">
                 <div v-if="story.cover_url" class="overflow-hidden rounded-xl"
                     :class="index === 0 ? 'aspect-video w-full' : 'aspect-square w-1/3 shrink-0 sm:aspect-[4/3]'">
-                    <img :src="story.cover_url" alt="" :loading="index === 0 ? 'eager' : 'lazy'"
+                    <img :src="story.cover_url" :alt="story.cover_alt ?? ''" :loading="index === 0 ? 'eager' : 'lazy'"
                         class="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
                 </div>
                 <div class="min-w-0 break-words">

@@ -15,9 +15,10 @@ class Page extends Model implements HasMedia, JsonTranslatable
 
     protected $attributes = ['lang' => 'en'];
 
-    protected $fillable = ['title', 'slug', 'content', 'published_verified_at', 'title_dv', 'content_dv'];
+    protected $fillable = ['feedback_enabled', 'title', 'slug', 'content', 'published_verified_at', 'title_dv', 'content_dv', 'cover_media_asset_id'];
 
     protected $casts = [
+        'feedback_enabled' => 'boolean',
         'content' => 'array',
         'published_verified_at' => 'datetime',
     ];

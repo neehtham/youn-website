@@ -12,7 +12,7 @@ class EditEvent extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        foreach (['title', 'content', 'excerpt'] as $field) {
+        foreach (['title', 'content', 'excerpt', 'location'] as $field) {
             $data[$field.'_dv'] = $this->record->translate($field, 'dv', fallback: false);
         }
 

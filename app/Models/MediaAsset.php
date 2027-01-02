@@ -30,11 +30,47 @@ class MediaAsset extends Model implements HasMedia, JsonTranslatable
         });
 
         static::updated(function (self $asset): void {
-            $originalDv = data_get($asset->getOriginal('translations'), 'dv.alt_text');
-            if ($asset->wasChanged('alt_text') || $originalDv !== $asset->translate('alt_text', 'dv', fallback: false)) {
-                $asset->episodes()->whereNotNull('published_snapshot')->update(['has_pending_changes' => true]);
+            if (! $asset->wasChanged(['alt_text', 'caption', 'translations'])) {
+                return;
             }
+
+            $asset->usages()->where('state', 'published')->get()->groupBy('usable_type')
+                ->each(function ($usages, string $type): void {
+                    $model = MediaAssetUsage::getActualClassNameForMorph($type);
+                    $model::whereKey($usages->pluck('usable_id')->unique()->all())->update(['has_pending_changes' => true]);
+                });
         });
+    }
+
+    public function snapshot(): array
+    {
+        return [
+            'id' => $this->getKey(),
+            'uuid' => $this->uuid,
+            'alt' => $this->localizedMetadata('alt_text'),
+            'caption' => $this->localizedMetadata('caption'),
+        ];
+    }
+
+    private function localizedMetadata(string $field): array
+    {
+        return [
+            'en' => $this->translate($field, 'en', fallback: false),
+            'dv' => $this->translate($field, 'dv', fallback: false),
+        ];
+    }
+
+    public function isReadyForPublication(): bool
+    {
+        return $this->hasMedia('asset')
+            && filled($this->translate('alt_text', 'en', fallback: false))
+            && filled($this->translate('alt_text', 'dv', fallback: false))
+            && (blank($this->translate('caption', 'en', fallback: false)) === blank($this->translate('caption', 'dv', fallback: false)));
+    }
+
+    public static function deliveryUrl(string $uuid): string
+    {
+        return route('media.asset', $uuid, absolute: false);
     }
 
     public function registerMediaCollections(): void

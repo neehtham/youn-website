@@ -12,7 +12,7 @@
     @case('image')
         @if (filled(data_get($data, 'file.url')))
             <figure>
-                <img src="{{ $data['file']['url'] }}" alt="{{ strip_tags($data['caption'] ?? '') }}" loading="lazy">
+                <img src="{{ $data['file']['url'] }}" alt="{{ strip_tags($data['alt'] ?? $data['caption'] ?? '') }}" loading="lazy">
                 @if (filled($data['caption'] ?? null))
                     <figcaption>{{ strip_tags($data['caption']) }}</figcaption>
                 @endif

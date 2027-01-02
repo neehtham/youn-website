@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\ContentDocument;
 use App\Models\Event;
+use App\Models\FeedbackSource;
+use App\Models\MediaAsset;
 use App\Models\News;
 use App\Models\Page;
 use App\Settings\AboutSettings;
 use App\Settings\DonationSettings;
 use App\Settings\GeneralSettings;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,6 +23,7 @@ class PublicContentController extends Controller
     {
         return Inertia::render('web/Welcome', [
             'appName' => 'Youth Union',
+            'highlight' => $this->highlight(),
             'news' => $this->cards(News::published(app()->getLocale())->latest('published_at')->limit(3)->get(), 'news.show'),
             'events' => $this->cards(Event::published(app()->getLocale())->latest('published_at')->limit(3)->get(), 'event.show'),
             'alternateUrl' => $this->alternateListing('home'),
@@ -28,10 +32,23 @@ class PublicContentController extends Controller
 
     public function events(): Response
     {
+        $records = Event::published(app()->getLocale())->latest('published_at')->get();
+        $now = now()->getTimestamp();
+        $dates = $records->mapWithKeys(fn (Event $event): array => [
+            $event->getKey() => filled($event->published_snapshot['starts_at'] ?? null)
+                ? Carbon::parse($event->published_snapshot['starts_at'])->getTimestamp()
+                : null,
+        ]);
+        $dated = $records->filter(fn (Event $event): bool => $dates[$event->getKey()] !== null);
+
         return Inertia::render('web/programes', [
             'title' => app()->isLocale('dv') ? 'ޕްރޮގްރާމްތައް' : 'Programmes',
             'alternateUrl' => $this->alternateListing('event.index'),
-            'items' => $this->cards(Event::published(app()->getLocale())->latest('published_at')->get(), 'event.show'),
+            'upcoming' => $this->cards($dated->filter(fn (Event $event): bool => $dates[$event->id] >= $now)
+                ->sortBy(fn (Event $event): int => $dates[$event->id])->values(), 'event.show'),
+            'past' => $this->cards($dated->filter(fn (Event $event): bool => $dates[$event->id] < $now)
+                ->sortByDesc(fn (Event $event): int => $dates[$event->id])->values(), 'event.show'),
+            'items' => $this->cards($records->filter(fn (Event $event): bool => $dates[$event->id] === null)->values(), 'event.show'),
         ]);
     }
 
@@ -39,6 +56,7 @@ class PublicContentController extends Controller
     {
         return Inertia::render('web/programes', [
             'isNews' => true,
+            'highlight' => $this->highlight(),
             'title' => app()->isLocale('dv') ? 'ޚަބަރު' : 'News',
             'alternateUrl' => $this->alternateListing('news.index'),
             'items' => $this->cards(News::published(app()->getLocale())->latest('published_at')->get(), 'news.show'),
@@ -88,7 +106,13 @@ class PublicContentController extends Controller
             'alternateUrl' => $this->alternateListing('donate'),
         ]);
 
-        return $response->with('donation', app(DonationSettings::class)->publicDetails(app()->getLocale()));
+        return $response->with([
+            'donation' => app(DonationSettings::class)->publicDetails(app()->getLocale()),
+            'inquiryUrl' => request()->route('locale')
+                ? route('localized.inquiries.store', app()->getLocale(), absolute: false)
+                : route('inquiries.store', absolute: false),
+            'inquiryReceived' => session('inquiryReceived'),
+        ]);
     }
 
     public function preview(string $type, int $id): Response
@@ -126,6 +150,7 @@ class PublicContentController extends Controller
         return Inertia::render('web/program', [
             'alternateUrl' => $alternate,
             'preview' => $preview,
+            'feedbackUrl' => $preview ? null : FeedbackSource::formUrl(request(), $record),
             'content' => [
                 'title' => $copy['title'],
                 'published_at' => $record instanceof News && ! $preview ? $record->published_at?->setTimezone(app(GeneralSettings::class)->timezone)->toIso8601String() : null,
@@ -134,11 +159,16 @@ class PublicContentController extends Controller
                     'url' => $this->contentUrl('event.show', $event->slug),
                 ] : null,
                 'excerpt' => $copy['excerpt'],
-                'cover_url' => $this->mediaUrl($snapshot['cover']),
+                'cover_url' => $this->coverUrl($snapshot),
+                'cover_alt' => $snapshot['cover_asset']['alt'][$locale] ?? '',
+                'starts_at' => $this->siteDate($snapshot['starts_at'] ?? null),
+                'ends_at' => $this->siteDate($snapshot['ends_at'] ?? null),
+                'location' => $copy['location'] ?? null,
                 'html' => ContentDocument::render($record, $copy['content']),
                 'gallery' => array_map(fn (array $image): array => [
                     'id' => $image['id'],
-                    'url' => $this->mediaUrl($image['id']),
+                    'url' => isset($image['asset_uuid']) ? MediaAsset::deliveryUrl($image['asset_uuid']) : $this->mediaUrl($image['id']),
+                    'caption' => $image['caption'][$locale] ?? null,
                     'alt' => $image['alt'][$locale] ?? '',
                 ], $snapshot['gallery']),
                 'related_news' => $relatedNews,
@@ -155,9 +185,37 @@ class PublicContentController extends Controller
             'published_at' => $record->published_at?->setTimezone(app(GeneralSettings::class)->timezone)->toIso8601String(),
             'title' => $record->published_snapshot['locales'][$locale]['title'],
             'excerpt' => $record->published_snapshot['locales'][$locale]['excerpt'],
-            'cover_url' => $this->mediaUrl($record->published_snapshot['cover']),
+            'cover_url' => $this->coverUrl($record->published_snapshot),
+            'cover_alt' => $record->published_snapshot['cover_asset']['alt'][$locale] ?? '',
+            'starts_at' => $this->siteDate($record->published_snapshot['starts_at'] ?? null),
+            'location' => $record->published_snapshot['locales'][$locale]['location'] ?? null,
             'url' => $this->contentUrl($route, $record->slug),
         ])->all();
+    }
+
+    private function highlight(): ?array
+    {
+        $story = News::activeHighlight(app()->getLocale());
+        if (! $story) {
+            return null;
+        }
+
+        return [
+            ...$this->cards(collect([$story]), 'news.show')[0],
+            'ends_at' => $this->siteDate($story->published_snapshot['highlight_ends_at']),
+        ];
+    }
+
+    private function siteDate(?string $date): ?string
+    {
+        return $date === null ? null : Carbon::parse($date)->setTimezone(app(GeneralSettings::class)->timezone)->toIso8601String();
+    }
+
+    private function coverUrl(array $snapshot): ?string
+    {
+        return isset($snapshot['cover_asset']['uuid'])
+            ? MediaAsset::deliveryUrl($snapshot['cover_asset']['uuid'])
+            : $this->mediaUrl($snapshot['cover'] ?? null);
     }
 
     private function contentUrl(string $route, string $slug): string

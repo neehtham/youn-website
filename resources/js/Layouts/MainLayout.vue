@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VisitorForm from "@/Components/content/VisitorForm.vue";
 import Navbar from "@/Components/webCompornents/Navbar.vue";
 import WebFooter from "@/Components/webCompornents/webFooter.vue";
 import { Head } from "@inertiajs/vue3";
@@ -29,6 +30,9 @@ watch(() => page.props.publicLocale, (locale) => {
         </div>
         <div class="flex-1 flex flex-col items-center justify-center w-full">
             <slot />
+        </div>
+        <div v-if="page.props.feedbackUrl" class="relative mx-auto w-full max-w-4xl px-6">
+            <VisitorForm :key="String(page.props.feedbackUrl)" kind="feedback" :action="String(page.props.feedbackUrl)" />
         </div>
         <WebFooter />
     </div>

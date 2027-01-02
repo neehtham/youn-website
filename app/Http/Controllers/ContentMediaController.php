@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\GalleryAlbum;
 use App\Models\MediaAsset;
 use App\Models\News;
 use App\Models\Page;
+use App\Models\PodcastEpisode;
 use App\Settings\WebsiteSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -31,7 +33,10 @@ class ContentMediaController extends Controller
     public function asset(Request $request, string $uuid): StreamedResponse
     {
         $asset = MediaAsset::where('uuid', $uuid)->firstOrFail();
-        abort_unless($request->user()?->canEditContent() || $asset->usages()->where('state', 'published')->exists(), 404);
+        abort_unless($request->user()?->canEditContent() || $asset->usages()->where('state', 'published')
+            ->whereHasMorph('usable', [Event::class, GalleryAlbum::class, News::class, Page::class, PodcastEpisode::class],
+                fn ($query) => $query->published())
+            ->exists(), 404);
 
         return $this->stream($asset->getFirstMedia('asset') ?? abort(404));
     }

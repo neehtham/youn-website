@@ -25,5 +25,12 @@
             maxSize: 5242880,
             canUpload: @js($recordExists()),
         })"
+        x-on:insert-library-image.window="
+            if ($event.detail.field !== @js($statePath) || !instance || @js($isDisabled())) return;
+            const { uuid, url } = $event.detail;
+            await instance.isReady;
+            instance.blocks.insert('image', { file: { asset_uuid: uuid, url }, caption: '' });
+            state = await instance.save();
+        "
     ></div>
 </x-dynamic-component>

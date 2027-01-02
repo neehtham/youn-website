@@ -16,6 +16,10 @@ defineProps<{
         title: string;
         excerpt: string | null;
         cover_url: string | null;
+        cover_alt: string;
+        starts_at: string | null;
+        ends_at: string | null;
+        location: string | null;
         html: string;
         gallery: { id: string; url: string; alt: string }[];
         published_at: string | null;
@@ -43,7 +47,21 @@ defineProps<{
                     {{ content.title }}
                 </h1>
                 <p v-if="content.excerpt" class="mt-2 text-xl leading-relaxed text-blue">{{ content.excerpt }}</p>
-                <img v-if="content.cover_url" :src="content.cover_url" alt="" class="mt-8 max-h-[32rem] w-full rounded-xl object-contain" />
+                <dl v-if="content.starts_at || content.location" class="mt-5 grid gap-3 text-blue sm:grid-cols-2">
+                    <div v-if="content.starts_at">
+                        <dt class="font-semibold">{{ dv ? "ފަށާ ތާރީޚު" : "Starts" }}</dt>
+                        <dd><time :datetime="content.starts_at" dir="ltr">{{ content.starts_at.slice(0, 16).replace("T", " ") }}</time> ({{ page.props.siteTimezone }})</dd>
+                    </div>
+                    <div v-if="content.ends_at">
+                        <dt class="font-semibold">{{ dv ? "ނިމޭ ތާރީޚު" : "Ends" }}</dt>
+                        <dd><time :datetime="content.ends_at" dir="ltr">{{ content.ends_at.slice(0, 16).replace("T", " ") }}</time> ({{ page.props.siteTimezone }})</dd>
+                    </div>
+                    <div v-if="content.location">
+                        <dt class="font-semibold">{{ dv ? "ތަން" : "Location" }}</dt>
+                        <dd>{{ content.location }}</dd>
+                    </div>
+                </dl>
+                <img v-if="content.cover_url" :src="content.cover_url" :alt="content.cover_alt" class="mt-8 max-h-[32rem] w-full rounded-xl object-contain" />
             </header>
             <ContentBody class="mx-2 my-12 sm:mx-6 md:mx-10" :html="content.html" />
             <DonationDetails v-if="donation" :details="donation" />

@@ -1,13 +1,13 @@
 # YOUN website V1 implementation phases
 
-This plan expands the five phases in the [schema specification](../plan/srs.md#9-recommended-implementation-order). The [website requirements](../plan/requirements-youn-website.md) define the acceptance criteria. Status reflects commit `cf74660` on `feat/v1-phase-1-foundation`. Checkboxes distinguish work present at that revision from work still to deliver.
+This plan expands the five phases in the [schema specification](../plan/srs.md#9-recommended-implementation-order). The [website requirements](../plan/requirements-youn-website.md) define the acceptance criteria. Updated 29 December 2026 for `feat/v1-phase-1-foundation` after completing the core CMS and media work.
 
 | Phase | Status | Outcome |
 | --- | --- | --- |
 | 1. Foundation | Implemented | Account controls, bilingual drafts and audited publication |
-| 2. Core CMS and media | Partially implemented | News, events, pages, reusable media and public galleries |
-| 3. Settings and podcast | Original scope implemented | Editable site settings and bilingual Unified episodes |
-| 4. Fundraising, inquiries and feedback | Planned | Campaigns, event donation opportunities and private submissions |
+| 2. Core CMS and media | Implemented | News, events, pages, reusable media and public galleries |
+| 3. Settings and podcast | Implemented | Editable site settings and bilingual Unified episodes |
+| 4. Fundraising, inquiries and feedback | In progress | Campaigns, event donation opportunities and private submissions |
 | 5. Company receipts | Planned | Proof review, numbered PDFs and private downloads |
 
 ## Phase 1 — Foundation
@@ -29,12 +29,14 @@ This plan expands the five phases in the [schema specification](../plan/srs.md#9
 - [x] Support standalone news and optional event associations. Preserve affected stories when an event is removed, withdraw them from public view and flag them for review.
 - [x] Show recent news on the homepage, related stories on event pages and editorial status in Filament.
 - [x] Introduce `MediaAsset` and `MediaAssetUsage` for podcast covers during Phase 3. Track draft and published uses separately and block deletion while referenced.
-- [ ] Complete event dates, location, upcoming and past listings, and remaining per-item feedback controls.
-- [ ] Allow one active news highlight. Use the site time zone for its countdown and leave the article published when the highlight expires.
-- [ ] Implement ordered `NewsGalleryItem` records with bilingual alternative text and optional captions. Keep each gallery specific to its story.
-- [ ] Extend shared media tracking to CMS covers and inline images. Add `GalleryAlbum` with localized metadata, cover, date and ordered images.
+- [x] Group published news and programme photos into bilingual albums, excluding covers. Support keyboard and swipe navigation in expanded galleries.
+- [x] Include feedback switches in the approved revisions of news, events and pages.
+- [x] Publish programme start times, optional end times and bilingual locations. List upcoming and past programmes separately in date order. Retain older undated programmes under their own heading.
+- [x] Allow one active news highlight. Show the deadline in the site time zone and remove the highlight at expiry while keeping the story published.
+- [x] Manage ordered `NewsGalleryItem` records with bilingual alternative text and optional captions. Older news photos retain their URLs and approved order.
+- [x] Track draft and published uses of shared covers, Editor.js library images, news photos and curated albums. Give each `GalleryAlbum` bilingual copy, a cover, a date, ordered images and a feedback switch.
 
-**Acceptance check.** Verify event removal preserves stories, the countdown expires on time, and published galleries retain their approved order while drafts change. Guests must be unable to retrieve draft-only media.
+**Acceptance check.** Automated tests cover event removal, countdown expiry, bilingual publication, approved gallery order and draft media privacy. The migration brings existing news photos into the gallery editor while preserving their published URLs.
 
 ## Phase 3 — Settings and Unified podcast
 
@@ -47,11 +49,12 @@ This plan expands the five phases in the [schema specification](../plan/srs.md#9
   - **Receipt** stores issuer details, receipt numbering prefix, permitted proof formats and upload size.
 - [x] Manage the Unified introduction through the page with slug `podcast`. Give each episode a unique slug, bilingual title and description, reusable cover with bilingual alternative text, YouTube and Spotify links, and a feedback switch.
 - [x] List published episodes newest first. Keep changes to shared cover descriptions pending until each affected episode is republished.
-- [ ] **Requested extension after the baseline commit.** Make contact details, social profiles, site links, the main logo and About Us editable in settings. Preserve existing defaults and check both languages wherever those values appear.
+- [x] Make contact details, social profiles, site links, the main logo and About Us editable in settings. Preserve existing defaults and support both languages.
+- [x] Sync Unified episodes from YouTube and Spotify on Fridays, preserve editorial changes and record automated publications.
 
 **Acceptance check.** Confirm public settings take effect after saving and private inboxes never appear in public responses. Check episode previews, platform validation, publication order and cover access after withdrawal.
 
-**Before launch.** Replace demo search links with official episode URLs and confirm the bank, inbox and legal details. The feedback forms and receipt workflows belong to Phases 4 and 5.
+**Before launch.** Replace demo search links with official episode URLs and confirm the bank, inbox and legal details. Configure both inboxes and the bilingual inquiry response time before enabling email notifications. A missing inbox leaves the submission in Filament with a delivery error.
 
 ## Phase 4 — Fundraising, inquiries and feedback
 
@@ -60,9 +63,12 @@ This plan expands the five phases in the [schema specification](../plan/srs.md#9
 - [ ] Build standalone `FundraisingCampaign` records and `EventDonationOpportunity` records tied to published upcoming events. Require bilingual content and proposals, dates, currency, target and cover details.
 - [ ] Show progress, status and proposal downloads in the visitor’s language. Stop inquiries at the deadline or manual closure. Keep closed published initiatives visible and require a future deadline to reopen.
 - [ ] Let either admin role update verified amounts. Record the actor, time and previous and new values in `FundraisingProgressLog`. Preserve actual totals and percentages above the target.
-- [ ] Accept general, campaign and event inquiries in `DonationInquiry`. Retain the relevant initiative and show the configured response timeframe after success.
-- [ ] Accept `FeedbackSubmission` only for enabled sections or items. Store the source, language and submission time. Provide private filtering and open or resolved status in Filament.
-- [ ] Validate name, email and message. Throttle submissions, deter automated abuse, prevent refresh duplicates and save before sending email. Retain delivery errors for staff.
+- [x] Accept general donation inquiries in `DonationInquiry`, show the configured response timeframe after success and let staff review, resolve or reopen inquiries.
+- [ ] Associate campaign and event inquiries with the relevant initiative and enforce its opening rules on submission.
+- [x] Accept `FeedbackSubmission` on enabled sections and individually enabled published news, events, pages and podcast episodes. Store the source, language and submission time. Provide private filtering and open or resolved status in Filament.
+- [x] Accept feedback on individually enabled published gallery albums.
+- [ ] Extend feedback to published campaigns when those records are available.
+- [x] Validate name, email and message for general inquiries and feedback. Throttle submissions, deter automated abuse, prevent refresh duplicates and save before sending email. Retain delivery errors for staff.
 
 **Acceptance check.** Exercise deadlines, closed initiatives, disabled feedback, repeat refreshes and failed mail delivery. Verify the correct inbox receives each submission and that inquiries never count as payments.
 

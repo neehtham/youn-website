@@ -5,7 +5,9 @@ namespace App\Models;
 use Athphane\FilamentEditorjs\FilamentEditorjs;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
@@ -28,6 +30,31 @@ class ContentDocument
         return array_replace($content, ['blocks' => $blocks->values()->all()]);
     }
 
+    public static function assetUuids(array $document): Collection
+    {
+        return collect(self::normalize($document)['blocks'])
+            ->where('type', 'image')->pluck('data.file.asset_uuid')
+            ->filter(fn ($uuid): bool => is_string($uuid) && Str::isUuid($uuid))
+            ->unique()->values();
+    }
+
+    public static function withAssetSnapshots(array $document, Collection $assets, string $locale): array
+    {
+        foreach ($document['blocks'] as &$block) {
+            $uuid = data_get($block, 'data.file.asset_uuid');
+            if ($block['type'] !== 'image' || $uuid === null) {
+                continue;
+            }
+
+            $asset = is_string($uuid) ? $assets->get($uuid) : null;
+            $block['data']['file'] = ['asset_uuid' => $asset?->uuid ?? '', 'asset_id' => $asset?->id];
+            $block['data']['alt'] = $asset?->translate('alt_text', $locale, fallback: false);
+            $block['data']['caption'] = $asset?->translate('caption', $locale, fallback: false);
+        }
+
+        return $document;
+    }
+
     public static function editorState(?array $content, ?HasMedia $record): array
     {
         $document = self::normalize($content);
@@ -42,6 +69,7 @@ class ContentDocument
             $id = $file['media_id'] ?? null;
             $attachment = is_numeric($id) ? $media?->get($id) : null;
             $file['url'] = match (true) {
+                is_string($file['asset_uuid'] ?? null) && Str::isUuid($file['asset_uuid']) => MediaAsset::deliveryUrl($file['asset_uuid']),
                 $attachment !== null => route('content.media', $attachment->uuid, absolute: false),
                 is_string($file['legacy_path'] ?? null) => self::legacyImageUrl($file['legacy_path']),
                 default => '',
