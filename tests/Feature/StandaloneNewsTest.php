@@ -37,7 +37,7 @@ test('standalone news can be created from the panel and published in both langua
 });
 
 test('deleting an event preserves linked drafts and withdraws its public news for review', function () {
-    $event = Event::create($this->story);
+    $event = Event::create([...$this->story, 'starts_at' => now(), 'location' => 'Community hall', 'location_dv' => 'ހޯލް']);
     $draft = News::create([...$this->story, 'slug' => 'draft', 'event_id' => $event->id]);
     $story = News::create([...$this->story, 'event_id' => $event->id]);
     expect(fn () => $story->publish($this->publisher))->toThrow(ValidationException::class);
@@ -73,7 +73,7 @@ test('deleting an event preserves linked drafts and withdraws its public news fo
 });
 
 test('event removal also checks the live association when a pending draft is standalone', function () {
-    $event = Event::create($this->story);
+    $event = Event::create([...$this->story, 'starts_at' => now(), 'location' => 'Community hall', 'location_dv' => 'ހޯލް']);
     $event->publish($this->publisher);
     $story = News::create([...$this->story, 'event_id' => $event->id]);
     $story->publish($this->publisher);
@@ -85,7 +85,7 @@ test('event removal also checks the live association when a pending draft is sta
 });
 
 test('the foreign key preserves draft news on a physical event deletion', function () {
-    $event = Event::create($this->story);
+    $event = Event::create([...$this->story, 'starts_at' => now(), 'location' => 'Community hall', 'location_dv' => 'ހޯލް']);
     $story = News::create([...$this->story, 'event_id' => $event->id]);
     DB::table('events')->where('id', $event->id)->delete();
     expect($story->refresh()->event_id)->toBeNull();

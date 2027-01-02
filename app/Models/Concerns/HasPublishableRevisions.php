@@ -59,7 +59,7 @@ trait HasPublishableRevisions
             $record = static::query()->lockForUpdate()->findOrFail($this->getKey());
             $action = $record->isPublished() ? 'republished' : 'published';
             $record->publishSnapshot($record->draftSnapshot(), $actor, $action);
-        });
+        }, attempts: 3);
         $this->refresh();
     }
 
@@ -75,6 +75,9 @@ trait HasPublishableRevisions
         }
 
         $this->forceFill(['published_at' => now(), 'published_snapshot' => $snapshot, 'has_pending_changes' => false])->save();
+        if ($this instanceof News) {
+            $this->syncHighlight($snapshot['highlight_ends_at'] ?? null);
+        }
         $this->logPublication($actor, $action, $snapshot);
     }
 
@@ -88,7 +91,10 @@ trait HasPublishableRevisions
             }
             $record->logPublication($actor, 'unpublished', $record->published_snapshot);
             $record->forceFill(['published_at' => null, 'published_snapshot' => null, 'has_pending_changes' => false])->save();
-        });
+            if ($record instanceof News) {
+                $record->syncHighlight(null);
+            }
+        }, attempts: 3);
         $this->refresh();
     }
 

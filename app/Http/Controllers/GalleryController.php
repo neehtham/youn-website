@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\ContentDocument;
 use App\Models\Event;
+use App\Models\FeedbackSource;
+use App\Models\GalleryAlbum;
+use App\Models\MediaAsset;
 use App\Models\News;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -37,7 +40,57 @@ class GalleryController extends Controller
         return Inertia::render('web/Gallery', [
             'alternateUrl' => route('localized.gallery.index', $locale === 'en' ? 'dv' : 'en', absolute: false),
             'albums' => $albums,
+            'curated' => GalleryAlbum::published($locale)->latest('id')->get()
+                ->sortByDesc('published_snapshot.album_date')->values()
+                ->map(fn (GalleryAlbum $album): array => $this->album($album, $album->published_snapshot, summary: true)),
         ]);
+    }
+
+    public function show(): Response
+    {
+        $album = GalleryAlbum::published(app()->getLocale())->where('slug', request()->route('slug'))->firstOrFail();
+
+        return $this->detail($album, $album->published_snapshot);
+    }
+
+    public function preview(int $id): Response
+    {
+        abort_unless(request()->user()?->canEditContent(), 403);
+        $album = GalleryAlbum::findOrFail($id);
+
+        return $this->detail($album, $album->draftSnapshot(), preview: true);
+    }
+
+    private function detail(GalleryAlbum $album, array $snapshot, bool $preview = false): Response
+    {
+        $locale = app()->getLocale();
+
+        return Inertia::render('web/GalleryAlbum', [
+            'alternateUrl' => $preview ? null : route('localized.gallery.show', [$locale === 'en' ? 'dv' : 'en', $album->slug], absolute: false),
+            'feedbackUrl' => $preview ? null : FeedbackSource::formUrl(request(), $album),
+            'indexUrl' => route('localized.gallery.index', $locale, absolute: false),
+            'preview' => $preview,
+            'album' => $this->album($album, $snapshot),
+        ]);
+    }
+
+    private function album(GalleryAlbum $album, array $snapshot, bool $summary = false): array
+    {
+        $locale = app()->getLocale();
+        $image = fn (array $image): array => [
+            'url' => MediaAsset::deliveryUrl($image['uuid']),
+            'alt' => $image['alt'][$locale] ?? '',
+            'caption' => $image['caption'][$locale] ?? null,
+        ];
+
+        return [
+            'title' => $snapshot['locales'][$locale]['title'],
+            'description' => $snapshot['locales'][$locale]['description'],
+            'date' => $snapshot['album_date'],
+            'href' => route('localized.gallery.show', [$locale, $album->slug], absolute: false),
+            'cover' => $snapshot['cover'] ? $image($snapshot['cover']) : null,
+            ...($summary ? [] : ['images' => array_map($image, $snapshot['images'])]),
+        ];
     }
 
     private function images(News|Event $record, array $copy, string $locale): Collection
@@ -46,6 +99,15 @@ class GalleryController extends Controller
         $gallery = $record->getMedia('gallery')->keyBy('uuid');
 
         foreach ($record->published_snapshot['gallery'] as $image) {
+            if (isset($image['asset_uuid'])) {
+                $images->push([
+                    'url' => MediaAsset::deliveryUrl($image['asset_uuid']),
+                    'alt' => $image['alt'][$locale] ?? '',
+                    'caption' => $image['caption'][$locale] ?? null,
+                ]);
+
+                continue;
+            }
             $media = $gallery->get($image['id']);
             if ($media && is_file($media->getPath())) {
                 $images->push([
@@ -67,7 +129,8 @@ class GalleryController extends Controller
             if ($file['url'] && (! $media || is_file($media->getPath()))) {
                 $images->push([
                     'url' => $file['url'],
-                    'alt' => trim(strip_tags($block['data']['caption'] ?? '')) ?: $copy['title'],
+                    'alt' => trim(strip_tags($block['data']['alt'] ?? $block['data']['caption'] ?? '')) ?: $copy['title'],
+                    'caption' => isset($file['asset_uuid']) ? ($block['data']['caption'] ?? null) : null,
                 ]);
             }
         }

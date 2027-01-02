@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPageContent;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,16 +15,21 @@ use Spatie\MediaLibrary\HasMedia;
 
 class Event extends Model implements HasMedia, JsonTranslatable
 {
-    use HasPageContent, SoftDeletes;
+    use HasPageContent, SoftDeletes {
+        HasPageContent::delete as private deleteWithMediaUsages;
+    }
 
-    protected array $translatable = ['title', 'excerpt', 'content'];
+    protected array $translatable = ['title', 'excerpt', 'content', 'location'];
 
     protected $attributes = ['lang' => 'en'];
 
-    protected $fillable = ['title', 'slug', 'excerpt', 'content', 'published_verified_at', 'title_dv', 'content_dv', 'excerpt_dv'];
+    protected $fillable = ['feedback_enabled', 'title', 'slug', 'excerpt', 'content', 'published_verified_at', 'title_dv', 'content_dv', 'excerpt_dv', 'starts_at', 'ends_at', 'location', 'location_dv', 'cover_media_asset_id'];
 
     protected $casts = [
+        'feedback_enabled' => 'boolean',
         'content' => 'array',
+        'starts_at' => 'datetime',
+        'ends_at' => 'datetime',
         'published_verified_at' => 'datetime',
     ];
 
@@ -61,8 +67,24 @@ class Event extends Model implements HasMedia, JsonTranslatable
                 $story->forceFill(['needs_review' => true, 'is_highlighted' => false])->save();
             }
 
-            return parent::delete();
+            // Historical event records remain soft-deleted. Release the draft cover FK as well as its usages.
+            if ($event->cover_media_asset_id !== null) {
+                $event->update(['cover_media_asset_id' => null]);
+            }
+
+            return $this->deleteWithMediaUsages();
         }, attempts: 3);
+    }
+
+    public function isUpcomingPublication(): bool
+    {
+        return ! $this->trashed() && $this->isPublished() && isset($this->published_snapshot['starts_at'])
+            && CarbonImmutable::parse($this->published_snapshot['starts_at'])->gte(now());
+    }
+
+    public function donationOpportunities(): HasMany
+    {
+        return $this->hasMany(EventDonationOpportunity::class);
     }
 
     public function news(): HasMany

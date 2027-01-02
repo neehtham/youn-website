@@ -10,6 +10,8 @@ class EditNews extends EditRecord
 {
     protected static string $resource = NewsResource::class;
 
+    protected ?bool $hasDatabaseTransactions = true;
+
     protected function mutateFormDataBeforeFill(array $data): array
     {
         foreach (['title', 'excerpt', 'content'] as $field) {

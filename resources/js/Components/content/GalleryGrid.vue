@@ -3,7 +3,7 @@ import { usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 
 const props = defineProps<{
-    images: { url: string; alt: string }[];
+    images: { url: string; alt: string; caption?: string | null }[];
     source?: { title: string; href: string };
     featured?: boolean;
 }>();
@@ -83,7 +83,7 @@ function swipe(event: TouchEvent) {
                     <i aria-hidden="true" class="pi pi-chevron-left rtl:rotate-180"></i>
                 </button>
                 <div v-if="current" class="mx-auto max-h-[22dvh] min-w-0 max-w-2xl overflow-y-auto text-center leading-relaxed" aria-live="polite">
-                    <p v-if="current.alt !== source?.title" dir="auto">{{ current.alt }}</p>
+                    <p v-if="current.caption || current.alt !== source?.title" dir="auto">{{ current.caption || current.alt }}</p>
                     <a v-if="source" :href="source.href" class="underline underline-offset-4 hover:text-lightBlue">
                         <bdi>{{ source.title }}</bdi>
                     </a>

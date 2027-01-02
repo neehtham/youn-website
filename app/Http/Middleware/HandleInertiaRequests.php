@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\FeedbackSource;
 use App\Settings\GeneralSettings;
 use App\Settings\WebsiteSettings;
 use Illuminate\Http\Request;
@@ -42,6 +43,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'website' => fn () => app(WebsiteSettings::class)->publicDetails(app()->getLocale()),
             'siteTimezone' => fn () => app(GeneralSettings::class)->timezone,
+            'feedbackUrl' => fn () => FeedbackSource::formUrl($request),
+            'feedbackReceived' => fn () => session('feedbackReceived', false),
             'feedbackSections' => fn () => app(GeneralSettings::class)->feedback_enabled_sections,
             'publicLocale' => fn () => app()->getLocale(),
             'localizedNavigation' => fn () => $request->route('locale') !== null,

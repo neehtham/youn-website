@@ -14,6 +14,7 @@ const props = defineProps<{
         title: string;
         html: string;
         cover_url: string | null;
+        cover_alt: string;
         gallery: { id: string; url: string; alt: string }[];
     } | null;
     episodes: {
@@ -50,7 +51,7 @@ const platforms = computed(() => [
             </a>
             <header v-else class="mb-10">
                 <div class="flex flex-col items-center gap-6 sm:flex-row-reverse sm:gap-12">
-                    <img :src="intro?.cover_url || '/images/program_logos/unified.png'" alt="" class="max-h-56 w-48 rounded-xl object-contain sm:w-1/3" />
+                    <img :src="intro?.cover_url || '/images/program_logos/unified.png'" :alt="intro?.cover_alt ?? ''" class="max-h-56 w-48 rounded-xl object-contain sm:w-1/3" />
                     <div class="min-w-0 flex-1">
                         <h1 class="font-berlin text-4xl font-bold md:text-5xl">{{ showTitle }}</h1>
                         <ContentBody v-if="intro" class="mt-5" :html="intro.html" />

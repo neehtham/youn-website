@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NewsCountdown, { type HighlightedStory } from "@/Components/content/NewsCountdown.vue";
 import NewsList, { type NewsStory } from "@/Components/content/NewsList.vue";
 import type { PropType } from "vue";
 import EventHighlight from "@/Components/webCompornents/eventHighlight.vue";
@@ -13,6 +14,7 @@ const dv = computed(() => page.props.publicLocale === "dv");
 const programmes = computed(() => page.props.localizedNavigation ? `/${page.props.publicLocale}/Programes` : "/Programes");
 
 const props = defineProps({
+    highlight: Object as PropType<HighlightedStory | null>,
     news: {
         type: Array as PropType<NewsStory[]>,
         required: true,
@@ -26,6 +28,9 @@ const props = defineProps({
 
 <template class="">
     <MainLayout>
+        <div v-if="highlight" class="mx-auto mt-8 w-full max-w-6xl px-6 sm:px-10">
+            <NewsCountdown :story="highlight" />
+        </div>
         <section v-if="news.length" class="mx-auto w-full max-w-6xl px-6 pb-4 pt-10 sm:px-10 lg:pt-14">
             <div class="mb-7 flex items-baseline justify-between gap-4">
                 <h1 class="text-3xl font-bold text-blue md:text-4xl">{{ dv ? "އެންމެ ފަހުގެ ޚަބަރު" : "Latest news" }}</h1>

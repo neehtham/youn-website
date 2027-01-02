@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContentDocument;
+use App\Models\FeedbackSource;
+use App\Models\MediaAsset;
 use App\Models\Page;
 use App\Models\PodcastEpisode;
 use App\Settings\GeneralSettings;
@@ -26,7 +28,9 @@ class PodcastController extends Controller
             'intro' => $page ? [
                 'title' => $intro['locales'][$locale]['title'],
                 'html' => ContentDocument::render($page, $intro['locales'][$locale]['content']),
-                'cover_url' => $intro['cover'] ? route('content.media', $intro['cover'], absolute: false) : null,
+                'cover_url' => isset($intro['cover_asset']['uuid']) ? MediaAsset::deliveryUrl($intro['cover_asset']['uuid'])
+                    : ($intro['cover'] ? route('content.media', $intro['cover'], absolute: false) : null),
+                'cover_alt' => $intro['cover_asset']['alt'][$locale] ?? '',
                 'gallery' => array_map(fn (array $image): array => [
                     'id' => $image['id'],
                     'url' => route('content.media', $image['id'], absolute: false),
@@ -59,6 +63,7 @@ class PodcastController extends Controller
             'alternateUrl' => $preview ? null : route('localized.podcast.show', [$locale === 'en' ? 'dv' : 'en', $episode->slug], absolute: false),
             'indexUrl' => route('localized.podcast.index', $locale, absolute: false),
             'preview' => $preview,
+            'feedbackUrl' => $preview ? null : FeedbackSource::formUrl(request(), $episode),
             'episodes' => [$this->episode($episode, $preview)],
         ]);
     }

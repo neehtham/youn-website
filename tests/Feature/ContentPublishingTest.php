@@ -78,6 +78,9 @@ test('an editor can save media and a Super Admin can publish the bilingual draft
         'title_dv' => 'ކުލާސް',
         'excerpt_dv' => 'ކުރުކޮށް',
         'content_dv' => $document,
+        'starts_at' => '2027-01-05 14:00:00',
+        'location' => 'Community hall',
+        'location_dv' => 'ހޯލް',
     ])->call('save')->assertHasNoFormErrors();
 
     $event->refresh();
