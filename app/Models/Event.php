@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPageContent;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -73,6 +74,17 @@ class Event extends Model implements HasMedia, JsonTranslatable
 
             return $this->deleteWithMediaUsages();
         }, attempts: 3);
+    }
+
+    public function isUpcomingPublication(): bool
+    {
+        return ! $this->trashed() && $this->isPublished() && isset($this->published_snapshot['starts_at'])
+            && CarbonImmutable::parse($this->published_snapshot['starts_at'])->gte(now());
+    }
+
+    public function donationOpportunities(): HasMany
+    {
+        return $this->hasMany(EventDonationOpportunity::class);
     }
 
     public function news(): HasMany

@@ -3,6 +3,8 @@
 namespace App\Filament\Tables;
 
 use App\Models\Event;
+use App\Models\EventDonationOpportunity;
+use App\Models\FundraisingInitiative;
 use App\Models\GalleryAlbum;
 use App\Models\News;
 use App\Models\Page;
@@ -34,8 +36,13 @@ class Publication
     {
         return array_map(fn (string $locale): Action => Action::make('view_'.$locale)
             ->label($locale === 'dv' ? 'Dhivehi' : 'English')
-            ->visible(fn ($record): bool => $record->isPublished() && filled(data_get($record->published_snapshot, "locales.{$locale}.title")))
-            ->url(function (Event|GalleryAlbum|News|Page|PodcastEpisode $record) use ($locale): string {
+            ->visible(fn ($record): bool => $record->isPublished() && filled(data_get($record->published_snapshot, "locales.{$locale}.title"))
+                && (! $record instanceof EventDonationOpportunity || ($record->event->isPublished() && ! $record->event->trashed()
+                    && filled(data_get($record->event->published_snapshot, "locales.{$locale}.title")))))
+            ->url(function (Event|FundraisingInitiative|GalleryAlbum|News|Page|PodcastEpisode $record) use ($locale): string {
+                if ($record instanceof FundraisingInitiative) {
+                    return $record->publicUrl($locale);
+                }
                 if ($record instanceof Page && $record->slug === 'podcast') {
                     return route('localized.podcast.index', $locale);
                 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ContentDocument;
 use App\Models\Event;
+use App\Models\EventDonationOpportunity;
 use App\Models\FeedbackSource;
 use App\Models\MediaAsset;
 use App\Models\News;
@@ -69,7 +70,13 @@ class PublicContentController extends Controller
         $news = News::published(app()->getLocale())->where('published_snapshot->event_id', $event->id)
             ->latest('published_at')->get();
 
-        return $this->show($event, $event->published_snapshot, $this->cards($news, 'news.show'));
+        $locale = app()->getLocale();
+        $opportunities = $event->donationOpportunities()->published($locale)->latest('published_at')->get()
+            ->map(fn (EventDonationOpportunity $opportunity): array => $opportunity->setRelation('event', $event)
+                ->publicDetails($opportunity->published_snapshot, $locale));
+
+        return $this->show($event, $event->published_snapshot, $this->cards($news, 'news.show'))
+            ->with('donationOpportunities', $opportunities);
     }
 
     public function news(): Response

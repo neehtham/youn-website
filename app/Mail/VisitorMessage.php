@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\DonationInquiry;
 use App\Models\FeedbackSubmission;
 use App\Models\VisitorSubmission;
 use Illuminate\Mail\Mailable;
@@ -17,9 +18,12 @@ class VisitorMessage extends Mailable
     {
         return new Envelope(
             replyTo: [new Address($this->submission->email)],
-            subject: $this->submission instanceof FeedbackSubmission
-                ? 'Website feedback · '.$this->submission->section_key
-                : 'General donation inquiry',
+            subject: match (true) {
+                $this->submission instanceof FeedbackSubmission => 'Website feedback · '.$this->submission->section_key,
+                $this->submission instanceof DonationInquiry && $this->submission->type === 'campaign' => 'Fundraising campaign inquiry',
+                $this->submission instanceof DonationInquiry && $this->submission->type === 'event_opportunity' => 'Event donation opportunity inquiry',
+                default => 'General donation inquiry',
+            },
         );
     }
 

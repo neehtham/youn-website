@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tables;
 
+use App\Models\DonationInquiry;
 use App\Models\FeedbackSubmission;
 use App\Models\VisitorSubmission;
 use App\Settings\GeneralSettings;
@@ -26,7 +27,9 @@ class VisitorSubmissionsTable
         return $table->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label('Submitted')->dateTime()->timezone($timezone)->sortable(),
-                TextColumn::make($source)->label($feedback ? 'Section' : 'Type')->badge(),
+                TextColumn::make($source)->label($feedback ? 'Section' : 'Type')->badge()
+                    ->formatStateUsing(fn (string $state): string => $feedback ? $state : (DonationInquiry::TYPES[$state] ?? $state)),
+                ...($feedback ? [] : [TextColumn::make('initiative_title')->label('Initiative')->searchable()->wrap()]),
                 TextColumn::make('name')->description(fn (VisitorSubmission $record): string => $record->email)->searchable(['name', 'email']),
                 TextColumn::make('locale')->label('Language'),
                 TextColumn::make('status')->badge()->color(fn (string $state): string => $state === 'open' ? 'warning' : 'success'),
@@ -39,7 +42,7 @@ class VisitorSubmissionsTable
                     SelectFilter::make('section_key')->label('Section')->options([...GeneralSettings::SECTIONS, 'pages' => 'Pages']),
                     SelectFilter::make('source_url')->label('Source page')->searchable()
                         ->options(fn (): array => FeedbackSubmission::query()->distinct()->orderBy('source_url')->pluck('source_url', 'source_url')->all()),
-                ] : []),
+                ] : [SelectFilter::make('type')->options(DonationInquiry::TYPES)]),
                 SelectFilter::make('locale')->label('Language')->options(['en' => 'English', 'dv' => 'Dhivehi']),
                 SelectFilter::make('status')->options(['open' => 'Open', 'resolved' => 'Resolved']),
                 Filter::make('submitted')->schema([DatePicker::make('date')->label('Submitted on')])
@@ -56,7 +59,12 @@ class VisitorSubmissionsTable
             ->recordActions([
                 ViewAction::make()->schema([
                     TextEntry::make($source)->label($feedback ? 'Section' : 'Type'),
-                    ...($feedback ? [TextEntry::make('source_url')->label('Source page')] : []),
+                    ...($feedback ? [TextEntry::make('source_url')->label('Source page')] : [
+                        TextEntry::make('initiative_title')->label('Initiative')->placeholder('General donation'),
+                        TextEntry::make('event_title')->label('Programme')->placeholder('—'),
+                        TextEntry::make('fundraising_campaign_id')->label('Campaign ID')->visible(fn (DonationInquiry $record): bool => $record->fundraising_campaign_id !== null),
+                        TextEntry::make('event_donation_opportunity_id')->label('Opportunity ID')->visible(fn (DonationInquiry $record): bool => $record->event_donation_opportunity_id !== null),
+                    ]),
                     TextEntry::make('name'), TextEntry::make('email'),
                     TextEntry::make('created_at')->label('Submitted')->dateTime()->timezone($timezone),
                     TextEntry::make('locale')->label('Language'),

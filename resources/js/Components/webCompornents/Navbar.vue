@@ -38,13 +38,18 @@ const navItems = [
         route: "/Donate",
         icon: "pi pi-money-bill",
     },
+    {
+        label: "Fundraising",
+        route: "/Fundraising",
+        icon: "pi pi-heart",
+    },
 ];
 const isMenuOpen = ref(false);
 const page = usePage();
 const localizedItems = computed(() => {
     const locale = page.props.publicLocale === 'dv' ? 'dv' : 'en';
     const prefix = page.props.localizedNavigation ? '/' + locale : '';
-    const dhivehi = ['މައި ސަފްޙާ', 'ޕްރޮގްރާމްތައް', 'ޚަބަރު', 'ޔުނިފައިޑް ޕޮޑްކާސްޓް', 'ފޮޓޯ ގެލެރީ', 'އަހަރެމެން', 'އެހީ'];
+    const dhivehi = ['މައި ސަފްޙާ', 'ޕްރޮގްރާމްތައް', 'ޚަބަރު', 'ޔުނިފައިޑް ޕޮޑްކާސްޓް', 'ފޮޓޯ ގެލެރީ', 'އަހަރެމެން', 'އެހީ', 'ފަންޑު ހޯދުން'];
     return navItems.map((item, index) => ({
         ...item,
         label: locale === 'dv' ? dhivehi[index] : item.label,

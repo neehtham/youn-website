@@ -1,13 +1,13 @@
 # YOUN website V1 implementation phases
 
-This plan expands the five phases in the [schema specification](../plan/srs.md#9-recommended-implementation-order). The [website requirements](../plan/requirements-youn-website.md) define the acceptance criteria. Updated 29 December 2026 for `feat/v1-phase-1-foundation` after completing the core CMS and media work.
+This plan expands the five phases in the [schema specification](../plan/srs.md#9-recommended-implementation-order). The [website requirements](../plan/requirements-youn-website.md) define the acceptance criteria. Updated 2 January 2027 after completing the fundraising, inquiries and feedback work.
 
 | Phase | Status | Outcome |
 | --- | --- | --- |
 | 1. Foundation | Implemented | Account controls, bilingual drafts and audited publication |
 | 2. Core CMS and media | Implemented | News, events, pages, reusable media and public galleries |
 | 3. Settings and podcast | Implemented | Editable site settings and bilingual Unified episodes |
-| 4. Fundraising, inquiries and feedback | In progress | Campaigns, event donation opportunities and private submissions |
+| 4. Fundraising, inquiries and feedback | Implemented | Campaigns, event donation opportunities and private submissions |
 | 5. Company receipts | Planned | Proof review, numbered PDFs and private downloads |
 
 ## Phase 1 — Foundation
@@ -60,17 +60,17 @@ This plan expands the five phases in the [schema specification](../plan/srs.md#9
 
 **Requirements** · FUND-001–003, DON-002–006, FEEDBACK-001–003
 
-- [ ] Build standalone `FundraisingCampaign` records and `EventDonationOpportunity` records tied to published upcoming events. Require bilingual content and proposals, dates, currency, target and cover details.
-- [ ] Show progress, status and proposal downloads in the visitor’s language. Stop inquiries at the deadline or manual closure. Keep closed published initiatives visible and require a future deadline to reopen.
-- [ ] Let either admin role update verified amounts. Record the actor, time and previous and new values in `FundraisingProgressLog`. Preserve actual totals and percentages above the target.
+- [x] Build standalone `FundraisingCampaign` records and `EventDonationOpportunity` records tied to published upcoming events. Require bilingual content and PDF proposals, dates, currency and a target. Campaigns require a cover. Programmes can include a cover on each donation opportunity.
+- [x] Show progress, status and proposal downloads in the visitor’s language. Accept inquiries within the published schedule while manually open. Keep closed published initiatives visible and require an approved future deadline to reopen.
+- [x] Let either admin role update verified amounts. Record the actor, time and previous and new values in `FundraisingProgressLog`. Preserve actual totals and percentages above the target.
 - [x] Accept general donation inquiries in `DonationInquiry`, show the configured response timeframe after success and let staff review, resolve or reopen inquiries.
-- [ ] Associate campaign and event inquiries with the relevant initiative and enforce its opening rules on submission.
+- [x] Associate campaign and event inquiries with the relevant initiative and enforce its opening rules on submission.
 - [x] Accept `FeedbackSubmission` on enabled sections and individually enabled published news, events, pages and podcast episodes. Store the source, language and submission time. Provide private filtering and open or resolved status in Filament.
 - [x] Accept feedback on individually enabled published gallery albums.
-- [ ] Extend feedback to published campaigns when those records are available.
-- [x] Validate name, email and message for general inquiries and feedback. Throttle submissions, deter automated abuse, prevent refresh duplicates and save before sending email. Retain delivery errors for staff.
+- [x] Accept feedback on individually enabled published campaigns.
+- [x] Validate name, email and message for all inquiries and feedback. Throttle submissions, deter automated abuse, prevent refresh duplicates and save before sending email. Retain delivery errors for staff.
 
-**Acceptance check.** Exercise deadlines, closed initiatives, disabled feedback, repeat refreshes and failed mail delivery. Verify the correct inbox receives each submission and that inquiries never count as payments.
+**Acceptance check.** Automated tests cover deadlines, manual closure and reopening, unpublished and replaced proposals, disabled feedback, refreshes, mail routing and delivery failures. Inquiry submissions leave verified totals unchanged.
 
 ## Phase 5 — Company receipts
 

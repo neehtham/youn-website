@@ -2,6 +2,7 @@
 import DonationDetails, { type BankDetails } from "@/Components/content/DonationDetails.vue";
 import ContentBody from "@/Components/content/ContentBody.vue";
 import ContentGallery from "@/Components/content/ContentGallery.vue";
+import FundraisingSummary, { type Initiative } from "@/Components/content/FundraisingSummary.vue";
 import MainLayout from "@/Layouts/MainLayout.vue";
 import { computed } from "vue";
 import { Head, usePage } from "@inertiajs/vue3";
@@ -12,6 +13,7 @@ const dv = computed(() => page.props.publicLocale === "dv");
 defineProps<{
     preview?: boolean;
     donation?: BankDetails;
+    donationOpportunities?: Initiative[];
     content: {
         title: string;
         excerpt: string | null;
@@ -66,6 +68,24 @@ defineProps<{
             <ContentBody class="mx-2 my-12 sm:mx-6 md:mx-10" :html="content.html" />
             <DonationDetails v-if="donation" :details="donation" />
             <ContentGallery :images="content.gallery" />
+            <section v-if="donationOpportunities?.length" class="mt-12 text-blue" aria-labelledby="programme-donations">
+                <h2 id="programme-donations" class="mb-5 text-3xl font-bold">{{ dv ? "އެހީދޭނެ ފުރުސަތުތައް" : "Donation opportunities" }}</h2>
+                <div class="grid gap-5">
+                    <article v-for="opportunity in donationOpportunities" :key="opportunity.url" class="rounded-xl border border-blue/15 p-5 sm:p-6">
+                        <h3 class="mb-3 text-xl font-bold"><a :href="opportunity.url" class="hover:underline">{{ opportunity.title }}</a></h3>
+                        <p v-if="opportunity.description" class="mb-4 whitespace-pre-line">{{ opportunity.description }}</p>
+                        <FundraisingSummary :initiative="opportunity" />
+                        <div class="mt-4 flex flex-wrap gap-x-5 gap-y-3">
+                            <a v-if="opportunity.proposal_url" :href="opportunity.proposal_url" class="font-semibold underline underline-offset-4">
+                                {{ dv ? "ޕްރޮޕޯޒަލް ޑައުންލޯޑުކުރޭ" : "Download proposal" }} (PDF)
+                            </a>
+                            <a v-if="opportunity.inquiry_url" :href="opportunity.url" class="font-semibold text-dark_pink underline underline-offset-4">
+                                {{ dv ? "ސުވާލެއް ފޮނުއްވާ" : "Ask about this opportunity" }}
+                            </a>
+                        </div>
+                    </article>
+                </div>
+            </section>
             <section v-if="content.related_news.length" class="mt-12" aria-labelledby="related-news-heading">
                 <h2 id="related-news-heading" class="mb-4 font-berlin text-3xl font-bold text-blue">{{ dv ? "ގުޅުންހުރި ޚަބަރު" : "Related news" }}</h2>
                 <ul class="flex flex-col gap-2">

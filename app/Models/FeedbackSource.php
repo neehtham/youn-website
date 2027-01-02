@@ -11,7 +11,7 @@ class FeedbackSource
     private const SECTIONS = [
         'home' => 'home', 'about' => 'about', 'news' => 'news.index',
         'events' => 'event.index', 'podcast' => 'podcast.index',
-        'donate' => 'donate', 'gallery' => 'gallery.index',
+        'donate' => 'donate', 'gallery' => 'gallery.index', 'fundraising' => 'fundraising.index',
     ];
 
     private const ITEMS = [
@@ -20,6 +20,7 @@ class FeedbackSource
         'podcast' => [PodcastEpisode::class, 'podcast.show'],
         'pages' => [Page::class, 'page.show'],
         'gallery' => [GalleryAlbum::class, 'gallery.show'],
+        'fundraising' => [FundraisingCampaign::class, 'fundraising.show'],
     ];
 
     public static function formUrl(Request $request, ?Model $item = null): ?string
